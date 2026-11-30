@@ -5,8 +5,10 @@ Translate documentation content with Translated's AI translation (TranslationOS 
 English sources live in content/; translations land at localizedContent/{lang}/content/{same
 path} and arrive as review PRs on the `localization` branch (.github/workflows/translate.yml).
 The endpoint is synchronous: one POST per file and language returns the translation (billed
-per character), so nothing is pending between runs. Every delivery is repaired against the
-English source (code, markers, link targets restored), verified, and written in the same step.
+per character), so nothing is pending between runs. A segment-level update with more segments
+than the endpoint accepts (MAX_CONTENT_ITEMS) is split over several POSTs. Every delivery is
+repaired against the English source (code, markers, link targets restored), verified, and
+written in the same step.
 
 An outdated translation is updated from changed segments only: the English version it was made
 from (status `sourceBlob`, verified against `sourceHash`) is diffed block by block against the
@@ -102,6 +104,7 @@ TIMESTAMP_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 RETRYABLE_HTTP = frozenset({408, 425, 429, 500, 502, 503, 504})
 AUTH_HTTP = frozenset({401, 403})
 MAX_RETRY_DELAY = 60.0
+MAX_CONTENT_ITEMS = 128  # /translate/ai rejects a longer content[] ("must NOT have more than 128 items")
 REPORT_LIST_CAP = 50
 IDENTITY_MIN_LETTERS = 200
 REPAIR_KINDS = ("fences", "inline code", "markers", "links")  # order used in "repaired: ..." lines
@@ -2096,7 +2099,7 @@ class LanguageSubmission:
     locale: str
     status: dict[str, Any]
     plan: LanguagePlan
-    orders: list[dict[str, Any]] = field(default_factory=list)
+    orders: dict[str, list[dict[str, Any]]] = field(default_factory=dict)  # rel -> request bodies, sent in order
     jobs: dict[str, dict[str, Any]] = field(default_factory=dict)  # rel -> pending job record
     empty_copies: list[str] = field(default_factory=list)  # nothing translatable: copied through
     deltas: dict[str, Delta] = field(default_factory=dict)  # rel -> segment-level update sent in its order
@@ -2131,6 +2134,62 @@ def build_order(
     return order
 
 
+def block_index(item: dict[str, Any]) -> int | None:
+    """Block number of a Markdown segment id (b12, c12); None for frontmatter and other ids."""
+    item_id = str(item["id"])
+    return int(item_id[1:]) if item_id[:1] in ("b", "c") and item_id[1:].isdigit() else None
+
+
+def as_context(item: dict[str, Any]) -> dict[str, Any]:
+    item_id = str(item["id"])
+    return {**item, "id": "c" + item_id[1:] if block_index(item) is not None else item_id, "translatable": False}
+
+
+def split_items(
+    items: list[dict[str, Any]], context_width: int, limit: int = MAX_CONTENT_ITEMS
+) -> list[list[dict[str, Any]]]:
+    """content[] items in parts of at most `limit`, for one request each. A run of adjacent blocks
+    stays in one part when it fits; a longer run is cut, and each part of it carries up to
+    `context_width` neighbouring blocks of the run on each side as untranslatable context."""
+    if len(items) <= limit:
+        return [items]
+    runs: list[list[dict[str, Any]]] = []
+    prev: int | None = None
+    for item in items:
+        j = block_index(item)
+        adjacent = (j is None and prev is None) if j is None else (prev is not None and j == prev + 1)
+        if runs and adjacent:
+            runs[-1].append(item)
+        else:
+            runs.append([item])
+        prev = j
+    width = min(max(context_width, 0), (limit - 1) // 2)
+    step = limit - 2 * width
+    parts: list[list[dict[str, Any]]] = []
+    current: list[dict[str, Any]] = []
+    for run in runs:
+        if len(run) > limit:
+            if current:
+                parts.append(current)
+                current = []
+            for start in range(0, len(run), step):
+                before = [as_context(i) for i in run[max(0, start - width) : start]]
+                after = [as_context(i) for i in run[start + step : start + step + width]]
+                parts.append(before + run[start : start + step] + after)
+            continue
+        if len(current) + len(run) > limit:
+            parts.append(current)
+            current = []
+        current.extend(run)
+    if current:
+        parts.append(current)
+    return [p for p in parts if any(i["translatable"] for i in p)]
+
+
+def order_chars(order: dict[str, Any]) -> int:
+    return sum(len(str(i["text"])) for i in order["content"] if i["translatable"])
+
+
 def prepare_submission(
     config: TranslationConfig,
     lang: str,
@@ -2155,7 +2214,11 @@ def prepare_submission(
             if not delta.changed:
                 sub.local_deltas[rel] = delta
                 continue
-            sub.orders.append(build_order(config, id_content, "", "text/plain", locale, delta.items))
+            parts = split_items(delta.items, config.context_segments)
+            sub.orders[rel] = [
+                build_order(config, f"{id_content}#{k}" if len(parts) > 1 else id_content, "", "text/plain", locale, p)
+                for k, p in enumerate(parts, 1)
+            ]
             sub.jobs[rel] = {
                 "mode": delta.mode,
                 "idContent": id_content,
@@ -2172,7 +2235,7 @@ def prepare_submission(
         if not content.strip() or info.get("units") == 0:
             sub.empty_copies.append(rel)
             continue
-        sub.orders.append(build_order(config, id_content, content, content_type, locale))
+        sub.orders[rel] = [build_order(config, id_content, content, content_type, locale)]
         sub.jobs[rel] = {
             **info,
             "idContent": id_content,
@@ -2347,14 +2410,16 @@ def translate_language(
     report: RunReport,
     rejected_dir: Path | None = None,
 ) -> None:
-    """One synchronous /translate/ai request per planned file: translate, repair, verify, write.
-    The status file is saved after every file so an interrupted run loses no billed work. A rejected
-    key stops the run (TranslatedAuthError) before anything else is recorded for the file."""
+    """One synchronous /translate/ai request per planned file (a segment-level update over
+    MAX_CONTENT_ITEMS segments takes several): translate, repair, verify, write. The status file is
+    saved after every file so an interrupted run loses no billed work. A rejected key stops the run
+    (TranslatedAuthError) before anything else is recorded for the file. A request that fails after
+    earlier parts of the same file were billed records the file as a failed segment update, which
+    waits for --retry-failed instead of being billed again by the next run."""
     lang, status = sub.lang, sub.status
     r = report.lang(lang)
     apply_local_changes(sub, sources, passthrough, r)
     r["whole_file"].extend(sub.whole_file)
-    orders = {str(o["id_content"]): o for o in sub.orders}
     try:
         for rel, local in sub.local_deltas.items():
             problems, repaired, warnings = apply_delta(lang, rel, sources[rel], local, {}, status, lenient)
@@ -2363,45 +2428,70 @@ def translate_language(
             record_result(lang, rel, r, problems, repaired, warnings, f"updated {rel} (no changed text to translate)")
         save_status(lang, status)
         for rel, job in sub.jobs.items():
-            order = orders[job["idContent"]]
-            try:
-                data = client.translate_ai(order)
-            except TranslatedAuthError:
-                raise
-            except TranslatedApiError as e:
+            orders = sub.orders[rel]
+            delta = sub.deltas.get(rel)
+            responses: list[list[dict[str, Any]]] = []
+            translations: dict[str, str] = {}
+            unmapped: str | None = None
+            error: TranslatedApiError | None = None
+            for order in orders:
+                try:
+                    data = client.translate_ai(order)
+                except TranslatedAuthError:
+                    raise
+                except TranslatedApiError as e:
+                    error = e
+                    break
+                responses.append(data)
+                r["chars"] += order_chars(order)
+                r["billed_chars"] += billed_chars(data)
+                if delta is not None:
+                    mapped = map_segment_translations(order["content"], data)
+                    if isinstance(mapped, str):
+                        unmapped = f"request {len(responses)} of {len(orders)}: {mapped}" if len(orders) > 1 else mapped
+                        break
+                    translations.update(mapped)
+            if error is not None:
                 report.request_failures += 1
-                record_failure(
-                    status, rel, f"POST translate/ai failed: {e}", job["sourceHash"], apiError=e.details(), request=True
-                )
-                r["failed"].append((rel, f"POST translate/ai failed: {e}"))
-                print(f"{lang}: FAILED {rel}: {e}")
+                if responses:
+                    why = (
+                        f"POST translate/ai failed on request {len(responses) + 1} of {len(orders)} after "
+                        f"{len(responses)} billed; waits for --retry-failed, which sends the file whole: {error}"
+                    )
+                    record_failure(status, rel, why, job["sourceHash"], apiError=error.details(), segmentUpdate=True)
+                else:
+                    why = f"POST translate/ai failed: {error}"
+                    record_failure(status, rel, why, job["sourceHash"], apiError=error.details(), request=True)
+                r["failed"].append((rel, why))
+                print(f"{lang}: FAILED {rel}: {why if responses else error}")
+                if responses and rejected_dir is not None:
+                    kept = keep_rejected(rejected_dir, lang, rel, orders, responses, [why])
+                    print(f"{lang}: kept the billed responses of {rel} in {kept}")
                 save_status(lang, status)
                 continue
-            r["chars"] += int(job["chars"])
-            r["billed_chars"] += billed_chars(data)
-            delta = sub.deltas.get(rel)
             if delta is None:
+                data = responses[0]
                 translated = data[0].get("translation") if data else None
                 problems, repaired, warnings = apply_translation(lang, rel, job, translated, status, lenient)
                 done = f"translated {rel} ({job['reason']}, {job['chars']:,} chars)"
             else:
-                translations = map_segment_translations(order["content"], data)
-                if isinstance(translations, str):
-                    record_failure(status, rel, translations, job["sourceHash"], segmentUpdate=True)
-                    problems, repaired, warnings = [translations], Counter(), []
+                if unmapped is not None:
+                    record_failure(status, rel, unmapped, job["sourceHash"], segmentUpdate=True)
+                    problems, repaired, warnings = [unmapped], Counter(), []
                 else:
                     problems, repaired, warnings = apply_delta(
                         lang, rel, job["sourceHash"], delta, translations, status, lenient
                     )
                 if not problems:
                     r["segmented"].append((rel, delta))
+                requests = f", {len(orders)} requests" if len(orders) > 1 else ""
                 done = (
                     f"translated {rel} (changed segments {delta.changed}/{delta.total}, "
-                    f"{delta.changed_chars:,}/{delta.total_chars:,} chars)"
+                    f"{delta.changed_chars:,}/{delta.total_chars:,} chars{requests})"
                 )
             record_result(lang, rel, r, problems, repaired, warnings, done)
             if problems and rejected_dir is not None:
-                kept = keep_rejected(rejected_dir, lang, rel, order, data, problems)
+                kept = keep_rejected(rejected_dir, lang, rel, orders, responses, problems)
                 print(f"{lang}: kept the rejected delivery of {rel} in {kept}")
             save_status(lang, status)
     finally:
@@ -2409,12 +2499,21 @@ def translate_language(
 
 
 def keep_rejected(
-    out_dir: Path, lang: str, rel: str, order: dict[str, Any], data: list[dict[str, Any]], problems: list[str]
+    out_dir: Path,
+    lang: str,
+    rel: str,
+    orders: list[dict[str, Any]],
+    responses: list[list[dict[str, Any]]],
+    problems: list[str],
 ) -> Path:
     """Save a billed delivery that failed verification, so it can be repaired by hand instead of bought again."""
     path = out_dir / lang / f"{rel}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
-    record = {"language": lang, "file": rel, "problems": problems, "order": order, "response": data}
+    record: dict[str, Any] = {"language": lang, "file": rel, "problems": problems}
+    if len(orders) == 1:
+        record.update(order=orders[0], response=responses[0])
+    else:
+        record.update(orders=orders, responses=responses)
     path.write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return path
 
@@ -2469,13 +2568,14 @@ def cmd_dump_orders(
         "languages": {},
     }
     for sub in submissions:
-        for order in sub.orders:
-            rel = str(order["id_content"]).split("/", 1)[1]
-            path = out_dir / sub.lang / f"{rel}.json"
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(order, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        count = sum(len(orders) for orders in sub.orders.values())
+        for rel, orders in sub.orders.items():
+            for k, order in enumerate(orders, 1):
+                path = out_dir / sub.lang / (f"{rel}.part{k}.json" if len(orders) > 1 else f"{rel}.json")
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(json.dumps(order, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         summary["languages"][sub.lang] = {
-            "orders": len(sub.orders),
+            "orders": count,
             "characters": sub.chars,
             "passthroughCopies": sub.plan.to_copy,
             "emptyCopies": sub.empty_copies,
@@ -2490,7 +2590,7 @@ def cmd_dump_orders(
             "pinned": sub.plan.pinned,
             "skippedFailed": [rel for rel, _ in sub.plan.skipped_failed],
         }
-        print(f"{sub.lang}: {len(sub.orders)} order(s), {sub.chars:,} characters -> {out_dir / sub.lang}")
+        print(f"{sub.lang}: {count} order(s), {sub.chars:,} characters -> {out_dir / sub.lang}")
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"summary -> {out_dir / 'summary.json'} (nothing was sent; status files untouched)")
@@ -3011,12 +3111,17 @@ class FakeTranslatedClient:
                     "params": [{"field": "content", "reason": "x"}],
                 },
             )
+        items: list[dict[str, Any]] = order["content"]
+        if len(items) > MAX_CONTENT_ITEMS:
+            raise TranslatedApiError(
+                f"POST translate/ai failed with 400: HTTP_400; content: must NOT have more than {MAX_CONTENT_ITEMS} items",
+                400,
+            )
         self.orders.append(order)
-        id_content = str(order["id_content"])
+        id_content = str(order["id_content"]).split("#", 1)[0]
         if id_content in self.empty_responses:
             return []
         delivery = self.deliveries.get(id_content)
-        items: list[dict[str, Any]] = order["content"]
         out: list[dict[str, Any]] = []
         for item in items:
             if isinstance(delivery, dict):
@@ -4563,6 +4668,184 @@ def selftest_apply_renames(t: SelfTest) -> None:
         )
 
 
+BIG_PARAGRAPHS = 200
+BIG_CHANGED = 140  # one run of changed blocks longer than MAX_CONTENT_ITEMS, under maxChangedRatio
+
+
+def big_md(changed: int = 0) -> str:
+    return "".join(
+        f"Paragraph {j} {'now describes' if j < changed else 'describes'} setting number {j}.\n\n"
+        for j in range(BIG_PARAGRAPHS)
+    )
+
+
+def big_md_es(changed: int = 0) -> str:
+    return "".join(
+        f"El párrafo {j} {'ahora describe' if j < changed else 'describe'} el ajuste {j}.\n\n"
+        for j in range(BIG_PARAGRAPHS)
+    )
+
+
+def selftest_split_requests(t: SelfTest) -> None:
+    t.section("segment-level updates over MAX_CONTENT_ITEMS segments go in several requests")
+
+    def items(*ids: str) -> list[dict[str, Any]]:
+        return [{"id": i, "text": i, "translatable": i[0] in "bf"} for i in ids]
+
+    def shape(parts: list[list[dict[str, Any]]]) -> list[list[tuple[str, bool]]]:
+        return [[(str(i["id"]), bool(i["translatable"])) for i in p] for p in parts]
+
+    small = items("c0", "b1", "c2")
+    t.check("a content[] within the limit is one part", split_items(small, 2, 4) == [small])
+    parts = split_items(items("fm:title", "c0", "b1", "c2", "c10", "b11", "c12", "c20", "b21", "c22"), 1, 7)
+    t.check(
+        "runs of adjacent blocks are packed whole into parts",
+        [[i["id"] for i in p] for p in parts]
+        == [["fm:title", "c0", "b1", "c2", "c10", "b11", "c12"], ["c20", "b21", "c22"]],
+        str(shape(parts)),
+    )
+    parts = split_items(items(*(f"b{j}" for j in range(7))), 1, 4)
+    t.check(
+        "a run longer than the limit is cut; each part carries the neighbouring blocks as context",
+        shape(parts)
+        == [
+            [("b0", True), ("b1", True), ("c2", False)],
+            [("c1", False), ("b2", True), ("b3", True), ("c4", False)],
+            [("c3", False), ("b4", True), ("b5", True), ("c6", False)],
+            [("c5", False), ("b6", True)],
+        ],
+        str(shape(parts)),
+    )
+    mixed = items(*[f"{'b' if j % 3 else 'c'}{j}" for j in range(300)])
+    parts = split_items(mixed, 2)
+    sent_ids = [str(i["id"]) for p in parts for i in p if i["translatable"]]
+    t.check(
+        "every part is within MAX_CONTENT_ITEMS and every changed segment is sent once, in order",
+        all(len(p) <= MAX_CONTENT_ITEMS for p in parts)
+        and sent_ids == [str(i["id"]) for i in mixed if i["translatable"]],
+        str([len(p) for p in parts]),
+    )
+
+    def seeded() -> Harness:
+        h = seg_harness(context=2)
+        h.client.deliveries["es/big.md"] = big_md_es()
+        h.run(PlanOptions(file_filters=["big.md"]))
+        commit_all("Spanish")
+        write_text(CONTENT_DIR / "big.md", big_md(BIG_CHANGED))
+        commit_all("English v2")
+        h.client.deliveries["es/big.md"] = {
+            f"b{j}": f"El párrafo {j} ahora describe el ajuste {j}." for j in range(BIG_CHANGED)
+        }
+        h.report = RunReport()
+        return h
+
+    with git_mini_repo({"big.md": big_md()}):
+        h = seeded()
+        sent = len(h.client.orders)
+        out = captured(lambda: h.run(PlanOptions(file_filters=["big.md"])))
+        orders = h.client.orders[sent:]
+        r = h.report.lang("es")
+        t.check(
+            "an update with more segments than the limit is sent in several requests, each within it",
+            len(orders) == 2
+            and all(len(o["content"]) <= MAX_CONTENT_ITEMS for o in orders)
+            and [o["id_content"] for o in orders] == ["es/big.md#1", "es/big.md#2"]
+            and sum(1 for o in orders for i in o["content"] if i["translatable"]) == BIG_CHANGED,
+            str([(o["id_content"], len(o["content"])) for o in orders]),
+        )
+        t.check(
+            "the file is assembled from all requests and written; status advanced",
+            read_text(target_file("es", "big.md")) == big_md_es(BIG_CHANGED)
+            and "big.md" not in load_status("es")["failures"]
+            and load_status("es")["files"]["big.md"]["sourceHash"] == h.sources["big.md"],
+            str(load_status("es")["failures"]),
+        )
+        t.check(
+            "the report counts the characters of every request and names the request count",
+            r["chars"] == sum(order_chars(o) for o in orders)
+            and [rel for rel, _ in r["segmented"]] == ["big.md"]
+            and ", 2 requests)" in out
+            and not h.report.failed,
+            out,
+        )
+
+    with git_mini_repo({"big.md": big_md()}):
+        h = seeded()
+        h.client.raise_on_translate_call = h.client.translate_calls + 1
+        h.run(PlanOptions(file_filters=["big.md"]))
+        failure = load_status("es")["failures"].get("big.md", {})
+        t.check(
+            "a failed first request bills nothing: recorded as a request failure and planned again",
+            failure.get("request") is True
+            and h.report.failed
+            and "big.md" in {rel for rel, _ in h.plan().to_submit}
+            and read_text(target_file("es", "big.md")) == big_md_es(),
+            str(failure),
+        )
+
+    with git_mini_repo({"big.md": big_md()}):
+        h = seeded()
+        kept_dir = Path(tempfile.mkdtemp(prefix="te-docs-kept-"))
+        h.client.raise_on_translate_call = h.client.translate_calls + 2
+        sent = len(h.client.orders)
+        h.run(PlanOptions(file_filters=["big.md"]), rejected_dir=kept_dir)
+        status = load_status("es")
+        failure = status["failures"].get("big.md", {})
+        kept_path = kept_dir / "es" / "big.md.json"
+        kept = json.loads(kept_path.read_text(encoding="utf-8")) if kept_path.exists() else {}
+        t.check(
+            "a request failing after a billed one: file kept, failure waits for --retry-failed, run flagged",
+            "failed on request 2 of 2 after 1 billed" in failure.get("error", "")
+            and failure.get("segmentUpdate") is True
+            and "request" not in failure
+            and failure.get("apiError", {}).get("httpStatus") == 400
+            and h.report.request_failures == 1
+            and read_text(target_file("es", "big.md")) == big_md_es()
+            and "big.md" in {rel for rel, _ in h.plan().skipped_failed}
+            and len(kept.get("orders", [])) == 2
+            and len(kept.get("responses", [])) == 1
+            and h.report.lang("es")["billed_chars"] == billed_chars(kept["responses"][0])
+            and len(h.client.orders) == sent + 1,
+            str(failure),
+        )
+        shutil.rmtree(kept_dir, ignore_errors=True)
+        h.client.deliveries["es/big.md"] = big_md_es(BIG_CHANGED)
+        h.run(PlanOptions(file_filters=["big.md"], retry_failed=True))
+        t.check(
+            "--retry-failed sends it whole; written, failure cleared",
+            [c["id"] for c in h.client.orders[-1]["content"]] == ["s1"]
+            and read_text(target_file("es", "big.md")) == big_md_es(BIG_CHANGED)
+            and "big.md" not in load_status("es")["failures"],
+            str(load_status("es")["failures"]),
+        )
+
+    with git_mini_repo({"big.md": big_md()}):
+        h = seeded()
+        out_dir = Path(tempfile.mkdtemp(prefix="te-docs-orders-"))
+        captured(
+            lambda: cmd_dump_orders(
+                h.config,
+                out_dir,
+                ["es"],
+                h.sources,
+                h.passthrough,
+                h.locales,
+                PlanOptions(file_filters=["big.md"]),
+                True,
+            )
+        )
+        summary = json.loads((out_dir / "summary.json").read_text(encoding="utf-8"))
+        t.check(
+            "dump-orders writes one file per request",
+            (out_dir / "es" / "big.md.part1.json").exists()
+            and (out_dir / "es" / "big.md.part2.json").exists()
+            and not (out_dir / "es" / "big.md.json").exists()
+            and summary["languages"]["es"]["orders"] == 2,
+            str(summary["languages"]["es"]),
+        )
+        shutil.rmtree(out_dir, ignore_errors=True)
+
+
 def cmd_self_test(config: TranslationConfig) -> int:
     t = SelfTest()
     selftest_corpus(t, config)
@@ -4570,6 +4853,7 @@ def cmd_self_test(config: TranslationConfig) -> int:
     selftest_fake_client(t)
     selftest_segments(t)
     selftest_segment_updates(t)
+    selftest_split_requests(t)
     selftest_segment_edge_cases(t)
     selftest_code_placeholders(t)
     selftest_http_client(t)
