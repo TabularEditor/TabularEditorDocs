@@ -1483,8 +1483,8 @@
       "status": "translated"
     },
     "references/preferences.md": {
-      "sourceHash": "sha256:5d6e1afb9979182cee148aee717272331dc45ac4d34090bee49f433f1a91a9b0",
-      "sourceBlob": "ca0739d2a420f4316990999806786725dd1ffa72",
+      "sourceHash": "sha256:2444e123f26b163b4015773c7673573483fb02ec4c2e7df1cb2c1984703c2ff0",
+      "sourceBlob": "606d821318078e11ed1532a32de80f28d583f3c3",
       "status": "translated"
     },
     "references/release-history.md": {
@@ -2376,7 +2376,7 @@
     "pinned": 0,
     "total": 473,
     "completionPercent": 100.0,
-    "failures": 2
+    "failures": 1
   },
   "failures": {
     "how-tos/Master-model-pattern.md": {
@@ -2384,28 +2384,6 @@
       "at": "2026-11-26T03:10:29Z",
       "sourceHash": "sha256:491c63e091baa8b0f2e073e473fdf1292481d290f8bcb7d23485d41d034c701b",
       "segmentUpdate": true
-    },
-    "references/preferences.md": {
-      "error": "POST translate/ai failed: POST translate/ai failed with 400: HTTP_400; Invalid parameters. Please see params field for more information.; content: must NOT have more than 128 items; None: must match exactly one schema in oneOf; transaction 2G8Ppzvnbr",
-      "at": "2026-11-30T03:10:30Z",
-      "sourceHash": "sha256:2444e123f26b163b4015773c7673573483fb02ec4c2e7df1cb2c1984703c2ff0",
-      "apiError": {
-        "message": "POST translate/ai failed with 400: HTTP_400; Invalid parameters. Please see params field for more information.; content: must NOT have more than 128 items; None: must match exactly one schema in oneOf; transaction 2G8Ppzvnbr",
-        "httpStatus": 400,
-        "code": "HTTP_400",
-        "id_transaction": "2G8Ppzvnbr",
-        "params": [
-          {
-            "field": "content",
-            "reason": "must NOT have more than 128 items"
-          },
-          {
-            "field": null,
-            "reason": "must match exactly one schema in oneOf"
-          }
-        ]
-      },
-      "request": true
     }
   }
 }

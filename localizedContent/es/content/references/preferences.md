@@ -2,7 +2,7 @@
 uid: preferences
 title: Control de las preferencias
 author: Morten Lønskov
-updated: 2026-10-19
+updated: 2026-11-13
 applies_to:
   products:
     - product: Tabular Editor 2
@@ -30,37 +30,89 @@ Para acceder al cuadro de diálogo de preferencias, vaya a **Herramientas > Pref
 > [!TIP]
 > Utilice el cuadro de búsqueda situado en la parte superior del cuadro de diálogo Preferencias para encontrar rápidamente ajustes específicos.
 
-## Tabular Editor > Funciones
+## Tabular Editor > Power BI
 
-![Preferencias: Funciones generales](~/content/assets/images/pref-general-features.png)
+![Página de preferencias de Power BI](~/content/assets/images/pref-power-bi.png)
 
-### Power BI
+### Power BI Desktop
 
-**Permitir la edición no admitida** (deshabilitada): se aplica únicamente a las versiones de Power BI Desktop anteriores a junio de 2025, que restringen las operaciones de modelado que puede realizar una herramienta externa. Cuando está marcada, todas las propiedades TOM están disponibles para su edición mientras Tabular Editor 3 está conectado a dicha versión, incluidos los cambios que [Power BI Desktop no admite](xref:desktop-limitations). Esta configuración no tiene ningún efecto en Power BI Desktop de junio de 2025 o posterior.
+**Permitir operaciones de modelado no compatibles (anteriores a junio de 2025, no se recomienda)** (deshabilitado): Se aplica únicamente a las versiones de Power BI Desktop anteriores a junio de 2025, que restringen las operaciones de modelado que puede realizar una herramienta externa. Cuando está marcada, todas las propiedades de TOM están disponibles para su edición mientras Tabular Editor 3 está conectado a dicha versión, incluidos los cambios que Power BI Desktop no admite. Esta configuración no tiene ningún efecto en Power BI Desktop de junio de 2025 o posterior.
 
-**Ocultar advertencias de fecha/hora automática** (deshabilitado): cuando está marcada, oculta las advertencias sobre las tablas de fecha/hora automática de Power BI. Estas advertencias aparecen cuando está habilitada la configuración «Fecha/hora automática» en Power BI Desktop, que crea tablas calculadas que activan advertencias en el analizador DAX integrado de Tabular Editor 3.
+### Servicio Power BI
 
-**Salto de línea en la primera línea de DAX** (desactivado): En Power BI Desktop es habitual insertar un salto de línea en la primera línea de una expresión DAX, debido a la forma en que la barra de fórmulas muestra el código DAX. Si sueles pasar de Tabular Editor a Power BI Desktop y viceversa, plantéate activar esta opción para que Tabular Editor 3 inserte el salto de línea automáticamente.
+**URL base de la API** (`https://api.powerbi.com`): La URL base de la API REST de Power BI, a la que Tabular Editor llama cuando lista las áreas de trabajo a las que tiene acceso, por ejemplo, cuando importa tablas desde flujos de datos de Power BI. La lista también ofrece los puntos de conexión de la nube soberana `https://api.powerbigov.us`, `https://api.high.powerbigov.us`, `https://api.mil.powerbigov.us`, `https://api.powerbi.de` y `https://api.powerbi.cn`, y puedes escribir otra URL.
 
-**Solo para expresiones DAX de varias líneas** (habilitado): Cuando está habilitada la opción «Salto de línea en la primera línea de DAX», este subajuste controla si el salto de línea se añade solo para las expresiones DAX de varias líneas. Cuando está marcado, las expresiones de una sola línea se mantienen sin cambios.
+**Autenticación predeterminada** (Integrada): El modo de autenticación utilizado de forma predeterminada cuando te conectas a un punto de conexión XMLA de Power BI o Fabric o a Azure Analysis Services: **Integrada**, **Microsoft Entra MFA** o **Nombre de usuario y contraseña**.
 
-**Modo de autenticación predeterminado de Power BI** (Integrado): Seleccione el método de autenticación predeterminado (Integrado, ServicePrincipal o MasterUser) a utilizar al conectarse a conjuntos de datos de Power BI.
+### Preferencias de conjunto de datos
 
-### Best Practice Analyzer
+**Ocultar advertencias de fecha/hora automática** (deshabilitado): Oculta las advertencias que el analizador DAX genera para las tablas de fechas que Power BI Desktop añade cuando su opción de fecha/hora automática está habilitada. Las expresiones DAX de estas tablas no siguen las prácticas recomendadas.
 
-**Buscar violaciones de mejores prácticas en segundo plano** (habilitado): Ejecuta el Analizador de mejores prácticas en un subproceso en segundo plano cada vez que cambia el modelo. Si la desmarcas, ejecuta el análisis desde la ventana **Best Practice Analyzer**. En modelos grandes o con reglas complejas, el análisis en segundo plano ralentiza la edición.
+**Salto de línea en la primera línea de DAX** (deshabilitado): Haga que el primer carácter de cada expresión DAX que edite sea un salto de línea, lo que mantiene la expresión legible en la barra de fórmulas de Power BI Desktop. Se aplica únicamente a los modelos semánticos de Power BI.
 
-**Reglas integradas del BPA** (habilitadas para nuevos usuarios): Elige si quieres habilitar, deshabilitar o recibir avisos sobre el uso de las reglas integradas del Best Practice Analyzer de Tabular Editor. Las reglas integradas abarcan las principales prácticas recomendadas en materia de formato, metadatos, diseño del modelo, expresiones DAX y traducciones. En las nuevas instalaciones, las reglas integradas estarán habilitadas de forma predeterminada.
+**Solo para expresiones DAX de varias líneas** (habilitado): Disponible mientras esté marcada la opción **Salto de línea en la primera línea de DAX**. Añade el salto de línea solo a las expresiones que ocupen más de una línea.
 
-### Notificaciones
+## Tabular Editor > Configuración del proxy
 
-**Notificación de actualización de datos** (habilitada): Cuando está marcada, se muestra una notificación cuando se completa una operación de actualización de datos.
+![Página de preferencias de configuración de proxy](~/content/assets/images/pref-proxy-settings.png)
 
-### Corrección de fórmulas DAX
+Configura el servidor proxy que Tabular Editor usa para las solicitudes web. Consulta @proxy-settings para la solución de problemas.
 
-**Habilitar corrección de fórmulas** (habilitado): Ajusta automáticamente las referencias en las expresiones DAX cuando se cambian de nombre o se mueven los objetos. Esta función garantiza que tu código DAX siga siendo válido cuando reorganices tu modelo.
+### Configuración del proxy
 
-**Habilitar la corrección de fórmulas al pegar** (habilitado): Ajusta automáticamente las referencias en las expresiones DAX al pegar objetos. Esto es útil cuando se copian medidas o columnas calculadas entre tablas o modelos.
+**Tipo de proxy** (Ninguno):
+
+- **Ninguno**: Conectar sin proxy
+- **Sistema**: usar el proxy configurado en Windows
+- **Personalizado**: Usar el proxy configurado en la sección **Proxy personalizado**
+
+### Proxy personalizado
+
+Esta configuración está disponible cuando el **Tipo de proxy** es **Personalizado**.
+
+**Dirección del proxy**: La dirección del servidor proxy, por ejemplo, `http://proxy.company.com:8080`.
+
+**Usar credenciales predeterminadas** (habilitado): Autentícate en el proxy con tus credenciales de Windows, [el mismo comportamiento que en Power BI Desktop](https://learn.microsoft.com/power-bi/connect-data/desktop-troubleshooting-sign-in#using-default-system-credentials-for-web-proxy).
+
+**Nombre de usuario** y **Contraseña**: Las credenciales para la autenticación del proxy. Disponible cuando la opción **Usar credenciales predeterminadas** está desactivada. La contraseña se almacena cifrada.
+
+### Omisión de proxy
+
+Esta configuración se aplica cuando el **Tipo de proxy** es **Personalizado**.
+
+**Omitir en local** (habilitado): Envía las solicitudes a las direcciones locales directamente, sin pasar por el proxy.
+
+**Lista de omisión**: Direcciones que omiten el proxy, separadas por puntos y coma.
+
+## Tabular Editor > Operaciones de modelado
+
+![Página de preferencias de Operaciones de modelado](~/content/assets/images/pref-modeling-operations.png)
+
+### Corrección de fórmulas
+
+**Corrección automática de fórmulas DAX** (habilitado): Actualiza las expresiones DAX que hacen referencia a un objeto cuando cambias su nombre.
+
+### Operaciones del portapapeles
+
+**Incluir traducciones de metadatos al copiar objetos** (habilitado): Incluye las traducciones de metadatos del objeto cuando lo copia al portapapeles.
+
+**Incluir pertenencia a perspectiva al copiar objetos** (habilitado): Incluir las perspectivas a las que pertenece el objeto cuando lo copia al portapapeles.
+
+**Incluir RLS al copiar tablas** (habilitado): Incluye las expresiones de seguridad a nivel de filas de la tabla de todos los roles cuando copies una tabla al portapapeles.
+
+**Incluir OLS al copiar tablas/columnas** (habilitado): Incluya la configuración de seguridad a nivel de objetos de todos los roles cuando copie una tabla o columna al portapapeles.
+
+**Corregir referencias de tabla al pegar/duplicar** (habilitado): Cuando pegue o duplique una tabla, actualice las referencias a esa tabla en las expresiones DAX de sus objetos con el nuevo nombre de tabla.
+
+### Herencia de pertenencia a perspectivas
+
+**Heredar la pertenencia de la tabla cuando se crea un objeto en una tabla** (deshabilitado): Los objetos nuevos se añaden a las perspectivas seleccionadas actualmente. Si se selecciona, un nuevo objeto también se une a las perspectivas a las que pertenece su tabla.
+
+**Heredar la pertenencia de la tabla cuando se pega/mueve un objeto a una tabla** (desactivado): Cuando está marcado, un objeto que se pega o se mueve a una tabla adopta la pertenencia a la perspectiva de esa tabla. Si se desmarca, su pertenencia a las perspectivas permanece sin cambios.
+
+**Cuando se agrega una tabla a una perspectiva, también agregar todos los objetos secundarios a esa perspectiva** (habilitado): Agregar las columnas, las medidas y las jerarquías de la tabla a una perspectiva junto con la tabla.
+
+**Cuando se quita una tabla de una perspectiva, también quitar todos los objetos secundarios de esa perspectiva** (habilitado): Quitar las columnas, las medidas y las jerarquías de la tabla de una perspectiva junto con la tabla.
 
 ## Tabular Editor > Actualizaciones y comentarios
 
@@ -74,7 +126,7 @@ Para acceder al cuadro de diálogo de preferencias, vaya a **Herramientas > Pref
 
 **Solo actualizaciones principales** (desactivada): Cuando está marcada, solo las actualizaciones de versiones principales activan notificaciones. Se ignoran las actualizaciones menores y los parches. Este ajuste solo está disponible cuando la opción **Buscar actualizaciones al iniciar** está marcada.
 
-La versión que está ejecutando se muestra debajo de estos ajustes, junto con un botón **Buscar actualizaciones** que ejecuta la búsqueda inmediatamente.
+Debajo de estas opciones, la página muestra la versión que estás usando, por ejemplo, **Versión actual: v28.0.0**, y un botón **Buscar actualizaciones** que realiza la comprobación de inmediato. Después de una comprobación, la línea añade **Está usando la última versión.** o la versión que está disponible. Si está activada la opción **Solo actualizaciones principales**, la versión más reciente se refiere a la última versión principal.
 
 ### Gestionado por tu organización
 
@@ -90,46 +142,11 @@ La sección no aparece cuando no se aplica ninguna directiva. Los ajustes que un
 
 **Enviar informes de errores** (habilitado): En caso de bloqueos, Tabular Editor muestra una opción para enviar un informe de bloqueo cuando esta opción está marcada.
 
-## Tabular Editor > Valores predeterminados
-
-<!-- SE NECESITA IMAGEN: pref-defaults.png
-     La página de preferencias Tabular Editor > Valores predeterminados con su configuración predeterminada.
-     Texto alternativo: «La página de preferencias de Valores predeterminados» -->
-
-**Nuevo nivel de compatibilidad del modelo** (1600): Establezca el nivel de compatibilidad predeterminado para los modelos recién creados. Las opciones son las mismas que en el cuadro de diálogo **Nuevo modelo**:
-
-| Nivel | Objetivo |
-|---|---|
-| 1200 | Azure Analysis Services / SQL Server 2016 o posterior |
-| 1400 | Azure Analysis Services / SQL Server 2017 o posterior |
-| 1500 | Azure Analysis Services / SQL Server 2019 o posterior |
-| 1600 | Azure Analysis Services / SQL Server 2022 o posterior |
-| 1700 | Azure Analysis Services / SQL Server 2025 o posterior |
-| 1706 | Power BI / Fabric |
-
-1700 es el nivel más alto que admite Analysis Services; 1706 es el nivel más alto en general y solo está disponible para Power BI y Fabric.
-
-**Usar el nivel de compatibilidad más reciente como predeterminado** (habilitado): Usar automáticamente el nivel de compatibilidad más reciente disponible para los nuevos modelos. Cuando está habilitado, anula la configuración del nivel de compatibilidad específico anterior y el menú desplegable queda deshabilitado.
-
-**Los modelos nuevos usan la base de datos del área de trabajo** (habilitado): Al crear un modelo nuevo, se crea automáticamente una base de datos del área de trabajo en Analysis Services. Esto te permite probar y consultar tu modelo inmediatamente durante el desarrollo.
-
-**Modo de guardado predeterminado** (AlwaysAsk): Elija si desea guardar siempre como archivo (.bim), carpeta (varios archivos JSON), TMDL (lenguaje de definición de modelo tabular) o si prefiere que se le pregunte siempre al guardar. Opciones: AlwaysAsk, File, Folder, TMDL.
-
-**Usar el nombre del archivo PBIX al guardar en el disco** (habilitado): Al guardar un modelo cargado desde un archivo PBIX, usar el nombre del archivo PBIX como valor predeterminado. Esto mantiene la coherencia en la nomenclatura entre los archivos de Power BI y los metadatos del modelo guardado.
-
-**Crear opciones de usuario para nuevos modelos** (habilitado): Crea automáticamente archivos .tmuo (Opciones de usuario del modelo tabular) para nuevos modelos. Estos archivos almacenan ajustes específicos del usuario, como los diseños de los diagramas y las posiciones de las ventanas.
-
-## Tabular Editor > Teclado
-
-![Asignaciones de teclado](~/content/assets/images/keyboard-mappings.png)
-
-Configure los accesos directos de teclado para todos los comandos de Tabular Editor. Utiliza la función de búsqueda para encontrar rápidamente comandos específicos y asignar o modificar sus atajos de teclado para que coincidan con tu flujo de trabajo preferido.
-
 ## Tabular Editor > Interfaz de usuario
 
-Controle las barras de herramientas y los menús, la cantidad de ubicación de origen del modelo que se muestra, el diseño de las ventanas, el idioma, la accesibilidad y las listas de elementos recientes.
+Controle las barras de herramientas y los menús, qué parte de la ubicación de origen del modelo se muestra, el diseño de las ventanas, el idioma, la accesibilidad, las fuentes y las listas de elementos recientes.
 
-<!-- MARCADOR DE POSICIÓN DE LA CAPTURA DE PANTALLA (3.27.1): nueva imagen pref-user-interface.png. Herramientas > Preferencias > Tabular Editor > Interfaz de usuario con los detalles de la ubicación de origen del modelo visibles. Insertar como ![Preferencias de la interfaz de usuario](~/content/assets/images/pref-user-interface.png). -->
+![Página de preferencias de la interfaz de usuario con la sección Fuentes](~/content/assets/images/pref-user-interface.png)
 
 ### Barras de herramientas y menús
 
@@ -139,7 +156,7 @@ Controle las barras de herramientas y los menús, la cantidad de ubicación de o
 
 **Ocultar menús inactivos** (habilitado): Oculta los [menús dinámicos](xref:user-interface#dynamic-menus-context-dependent) que no se aplican al documento o a la vista activos.
 
-**Ocultar número de versión** (deshabilitado): Oculta el número de compilación y versión de Tabular Editor 3 de la barra de título.
+**Ocultar número de versión** (deshabilitado): Oculta el número de versión, por ejemplo, **v28.0.0**, de la barra de título, que entonces mostrará **Tabular Editor 3**.
 
 **Detalle de la fuente del modelo** (Ruta completa): Establezca qué parte de la ubicación de origen del modelo cargado aparece en la barra de título, en el elemento de conexión de la barra de estado, en las descripciones emergentes de las pestañas de los documentos y en el texto que aparece al pasar el cursor por los menús de archivos y modelos recientes:
 
@@ -166,6 +183,18 @@ Los agentes conectados a través del @mcp-server reciben el título del modelo e
 ### Accesibilidad
 
 **Modo daltonismo** (desactivado): Marque los objetos añadidos desde el último guardado en color turquesa donde, de otro modo, serían verdes, en los indicadores de cambios del **Explorador TOM** y en la vista de comparación de modelos. Consulte @accessibility.
+
+### Fuentes
+
+Los cambios de fuente se aplican al reiniciar Tabular Editor 3. Aparece el mensaje **Es necesario reiniciar** cuando haces clic en **OK**.
+
+**Fuente de la interfaz de usuario** (predeterminada del idioma): La fuente de los menús, las ventanas de herramientas, los cuadros de diálogo, las cuadrículas, los cuadros de mensaje, las descripciones emergentes del editor de código y el chat del Asistente de IA. La lista muestra solo las fuentes instaladas en el equipo. **Predeterminada del idioma**: utiliza Segoe UI, Microsoft YaHei UI para el chino y Yu Gothic UI para el japonés.
+
+**Tamaño de fuente de la interfaz de usuario** (9 pt): El tamaño del texto de los mismos elementos, de 8 pt a 14 pt.
+
+**Tamaño de fuente del editor de código** (10 pt): Tamaño del texto en los editores de DAX, M, SQL y C# y en los cuadros de código de los cuadros de diálogo, de 8 pt a 14 pt. Ctrl+rueda del ratón aplica zoom a un editor durante la sesión actual, y **Editar > Restablecer zoom** lo devuelve a este tamaño.
+
+Si se establece una fuente o un tamaño en `TabularEditor3.dll.config`, la primera entrada de la lista de fuentes mostrará **Predeterminado** con esa fuente, y la configuración seguirá aplicándose hasta que la cambies aquí.
 
 ### Elementos recientes
 
@@ -209,7 +238,7 @@ Estos ajustes controlan cómo se indican los [cambios sin guardar](xref:unsaved-
 
 **Reunir los objetos eliminados bajo un nodo «Objetos eliminados»** (deshabilitado): Mostrar los objetos eliminados de una tabla, jerarquía, rol o grupo de tablas juntos bajo un único nodo **Objetos eliminados** al final de su contenedor, en lugar de cada uno donde solía estar. Haga clic con el botón derecho en el nodo y elija **Restaurar** para recuperarlos todos a la vez.
 
-**Marcar las propiedades con cambios no guardados en el panel «Propiedades»** (habilitado): Resalta las propiedades de la vista «Propiedades» que difieren de la última versión guardada del modelo, utilizando una fila coloreada. Cuando está desactivado, el filtro de la barra de herramientas **Mostrar cambios** de la vista Propiedades sigue funcionando.
+**Marcar las propiedades con cambios sin guardar en el panel Propiedades** (activado): Resalta en la vista de propiedades aquellas que difieren de la última versión guardada del modelo, mediante una fila sombreada en la pestaña **Avanzado** y un campo sombreado con un icono de cambio en la pestaña **Básico**. Cuando está deshabilitado, el filtro **Mostrar cambios** de la barra de herramientas en la vista de propiedades sigue funcionando.
 
 ### Eliminar
 
@@ -232,99 +261,79 @@ Estos ajustes determinan la cadena de formato que escribe Tabular Editor cuando 
 
 **Poner un espacio entre el número y el símbolo** (deshabilitado): Separe el símbolo del valor numérico con un espacio.
 
-## Tabular Editor > Copiar/Pegar
+## Tabular Editor > Depurador de DAX
 
-<!-- SE NECESITA IMAGEN: pref-copy-paste.png
-     La página de preferencias de Tabular Editor > Copiar/Pegar con su configuración predeterminada.
-     Texto alternativo: «La página de preferencias de Copiar/Pegar» -->
+![Página de preferencias del Depurador de DAX](~/content/assets/images/pref-dax-debugger.png)
 
-Controlar qué metadatos se incluyen al copiar objetos:
+Controle lo que enumera el [Depurador de DAX](xref:dax-debugger) y cómo abre los valores inspeccionados.
 
-**Incluir traducciones** (habilitado): Copiar los metadatos de las traducciones junto con los objetos. Cuando está habilitada, también se copiarán todas las traducciones definidas para el objeto copiado.
+### Variables locales
 
-**Incluir perspectivas** (habilitado): Copiar la pertenencia a perspectivas junto con los objetos. Cuando está habilitado, el objeto copiado pertenecerá a las mismas perspectivas que el original.
+**Incluir argumentos de función** (habilitado): Muestra los argumentos de las llamadas a funciones en la vista **Locals**.
 
-**Incluir RLS** (habilitado): Copiar las expresiones de seguridad a nivel de fila junto con los objetos. Esto se aplica al copiar tablas que tienen definidas reglas de RLS.
+**Incluir expresiones de tabla** (deshabilitado): Muestra las subexpresiones que devuelven una tabla en la vista **Locals**.
 
-**Incluir OLS** (habilitado): Copiar los ajustes de seguridad a nivel de objeto junto con los objetos. Esto se aplica al copiar objetos que tienen restricciones de OLS.
+**Usar inspector emergente** (habilitado): Al hacer clic en la lupa junto a un valor de **Locals**, se muestra el resultado en un cuadro de diálogo. Cuando está deshabilitado, el resultado se abre en una nueva consulta DAX.
 
-## Tabular Editor > Perspectivas
+### Vigilancia
 
-<!-- SE NECESITA IMAGEN: pref-perspectives.png
-     La página de preferencias Tabular Editor > Perspectivas con su configuración predeterminada.
-     Texto alternativo: «La página de preferencias de Perspectivas» -->
+**Usar inspector emergente** (desactivado): Al hacer clic en la lupa junto a un valor de **Watch**, se muestra el resultado en un cuadro de diálogo. Cuando está deshabilitado, el resultado se abre en una nueva consulta DAX.
 
-Controle cómo se gestiona la pertenencia a perspectivas:
+### Consultas DAX
 
-**Heredar pertenencia a perspectiva para objetos nuevos** (desactivada): Los objetos recién creados heredan automáticamente la pertenencia a perspectiva de su elemento principal. Por ejemplo, una nueva medida se agregaría automáticamente a las mismas perspectivas que su tabla principal.
+**Preguntar antes de editar una consulta DAX que se está depurando** (habilitado): Al escribir en una consulta DAX que se está depurando, aparece el mensaje **¿Desea detener la depuración?**. Cuando está deshabilitado, al escribir en la consulta, la depuración se detiene sin que aparezca el mensaje. Al seleccionar **No volver a preguntar** en el «prompt», se desactiva esta opción.
 
-**Heredar pertenencia a perspectiva para objetos reubicados** (desactivado): Los objetos que se mueven heredan la pertenencia a perspectiva de su nuevo elemento principal. Esto es útil cuando se reorganiza la estructura del modelo.
+## Tabular Editor > Versiones preliminares públicas
 
-**Heredar al agregar una tabla a una perspectiva** (habilitado): Agregar automáticamente todos los objetos de la tabla (columnas, medidas, jerarquías) cuando se agrega una tabla a una perspectiva.
+![Página de preferencias de las versiones preliminares públicas](~/content/assets/images/pref-public-previews.png)
 
-**Heredar al quitar una tabla de una perspectiva** (habilitado): Quitar automáticamente todos los objetos de la tabla cuando se quita una tabla de una perspectiva.
+Las versiones preliminares públicas son características que puede probar antes de que sean definitivas. Pueden cambiar antes de su lanzamiento, en función de sus comentarios. Cada una está desactivada hasta que la actives aquí.
 
-## Tabular Editor > Comparación de esquemas
+**Vista de propiedades básicas** (deshabilitada): Muestra las pestañas **Básicas** y **Avanzadas** en la [vista de propiedades](xref:properties-view). **Básico** muestra las propiedades que muestra Power BI Desktop, en forma de formulario, y **Avanzado** muestra todas las propiedades. Cuando está deshabilitada, la vista de propiedades muestra únicamente la cuadrícula de propiedades.
 
-![Preferencias de comparación de esquema](~/content/assets/images/pref-schema-compare.png)
+**Pestaña de la vista de propiedades** (Básico): La pestaña que muestra la vista de propiedades mientras está habilitada la **vista de propiedades básicas**. Solo está disponible mientras esté habilitada la **vista de propiedades básicas**. Al hacer clic en una pestaña de la vista de propiedades también se cambia esta configuración.
 
-Configure qué cambios se ignoran durante la comparación de esquemas al actualizar los esquemas de tabla:
+## Tabular Editor > Teclado
 
-**Ignorar cambios en el modo de importación** (desactivado): No marcar los cambios en las propiedades del modo de importación. Habilite esto si desea ignorar los cambios entre los modos Importación, DirectQuery y Dual durante la comparación de esquemas.
+![La página de preferencias del teclado](~/content/assets/images/keyboard-mappings.png)
 
-**Ignorar cambios en tipo de datos** (deshabilitado): No marcar cambios en el tipo de datos de las columnas. Habilite esto si desea ignorar los cambios en el tipo de datos durante la comparación de esquemas.
+Configure los accesos directos de teclado para todos los comandos de Tabular Editor. Utiliza la función de búsqueda para encontrar rápidamente comandos específicos y asignar o modificar sus atajos de teclado para que coincidan con tu flujo de trabajo preferido.
 
-**Ignorar cambios en la descripción** (desactivado): No marcar los cambios en las descripciones de los objetos. Habilite esto si no desea ver los cambios en la descripción en la comparación de esquemas.
+<a name="miscellaneous"></a>
 
-**Ignorar cambios de decimal a doble** (deshabilitado): No marcar los cambios entre los tipos de datos decimal y doble. Esto resulta útil cuando se trabaja con Data source que no distinguen entre estos tipos.
+## Tabular Editor > Varios
 
-**Dar prioridad al detector de esquemas de Analysis Services** (deshabilitado): Usar los metadatos de Analysis Services como fuente de referencia para la detección de esquemas. Cuando está habilitada, la detección de esquemas consulta directamente la instancia de Analysis Services.
+![La página de preferencias de Miscelánea](~/content/assets/images/pref-miscellaneous.png)
 
-## Tabular Editor > Guardar en carpeta/archivo
+### Sincronización de metadatos
 
-![Preferencias de Guardar en carpeta](~/content/assets/images/pref-save-to-folder.png)
+Estas configuraciones controlan cómo gestiona Tabular Editor 3 los metadatos del modelo que cambian fuera de la aplicación. Las tres primeras se aplican a un modelo cargado desde una base de datos en una instancia de Analysis Services y utilizan una traza de Analysis Services. **Recargar automáticamente desde el disco (recarga en caliente)** se aplica a un modelo cargado desde un archivo o una carpeta y supervisa esos archivos.
 
-### Modo de serialización
+**Advertir cuando los metadatos locales estén desincronizados con el modelo implementado** (habilitado): Muestra una barra de información cuando haya cambios locales en el modelo que no haya guardado en Analysis Services. La barra desaparece cuando guarda (**Ctrl+S**).
 
-**Usar el formato TMDL** (deshabilitado): Guarde los metadatos del modelo utilizando el formato Lenguaje de definición de modelo tabular (TMDL) en lugar de JSON. TMDL es el formato moderno recomendado para el control de versiones y la colaboración.
+**Hacer seguimiento de los cambios externos en el modelo** (habilitado): Inicie un seguimiento en una instancia local de Analysis Services, como el proceso msmdsrv.exe de Power BI Desktop, y actualice el Tabular Object Model local y las vistas de exploración de datos cuando otra herramienta modifique el modelo.
 
-**Usar la configuración de serialización recomendada** (habilitada): Aplica la configuración recomendada para la serialización basada en carpetas (anula la configuración personalizada). Cuando está habilitado, Tabular Editor utiliza las mejores prácticas para guardar modelos en carpetas, optimizadas para el control de versiones.
+**Actualizar automáticamente los metadatos locales del Tabular Object Model** (habilitado): Disponible mientras esté marcada la opción **Hacer seguimiento de los cambios externos en el modelo**. Actualiza los metadatos del modelo local cuando se detecta un cambio externo. Si tienes cambios locales que no has guardado, se te preguntará antes de sobrescribirlos.
 
-### Configuración de serialización heredada (JSON)
+**Recargar automáticamente desde el disco (recarga en caliente)** (habilitada): Supervisa los archivos de metadatos desde los que se cargó el modelo y vuelve a cargarlo cuando otra aplicación, como un agente de IA, un script u otro editor, los modifique. Se aplica a un modelo cargado desde un archivo `.bim` o desde una carpeta, y funciona independientemente de **Hacer seguimiento de los cambios externos en el modelo**. Si el modelo tiene cambios sin guardar, un mensaje te pregunta qué copia quieres conservar. Consulta [Recarga automática desde disco](xref:auto-reload).
 
-**Añadir prefijos a los nombres de archivo** (desactivado): Añadir prefijos numéricos a los nombres de archivo para ordenarlos. Esto puede ayudar a mantener un orden de archivos coherente en los exploradores de archivos.
+**Limpiar trazas huérfanas de Tabular Editor**: Elimina las trazas de Analysis Services que otras instancias de Tabular Editor dejaron en el servidor, por ejemplo, después de que Tabular Editor 3 se cerrara inesperadamente. El botón y una línea que indica el número de seguimientos solo aparecen cuando la instancia conectada de Analysis Services tiene dichos seguimientos.
 
-**Relaciones locales** (habilitado): Almacena las definiciones de las relaciones con tablas individuales en lugar de en una ubicación central. Esto facilita ver qué relaciones pertenecen a cada tabla cuando se utiliza el control de versiones.
+### Best Practice Analyzer
 
-**Perspectivas locales** (habilitadas): Almacenar la pertenencia a perspectivas con objetos individuales en lugar de en una ubicación central. Esto reduce los conflictos de fusión en el control de versiones.
+**Buscar violaciones de mejores prácticas en segundo plano** (habilitado): Ejecuta el Analizador de mejores prácticas en un subproceso en segundo plano cada vez que cambia el modelo. Si la desmarcas, ejecuta el análisis desde la ventana **Best Practice Analyzer**. En modelos grandes o con reglas complejas, el análisis en segundo plano ralentiza la edición.
 
-**Traducciones locales** (habilitadas): Almacenar las traducciones con objetos individuales en lugar de en una ubicación central. Esto reduce los conflictos de fusión en el control de versiones.
+**Habilitar reglas de mejores prácticas integradas** (habilitado en las nuevas instalaciones): Active o desactive las reglas integradas del Best Practice Analyzer. Las reglas cubren la prevención de errores, el rendimiento, el mantenimiento, las convenciones de nomenclatura, el formato, el diseño del modelo, la gobernanza y la seguridad. Consulta @built-in-bpa-rules.
 
-**Niveles**: Seleccione qué tipos de objetos serializar en diferentes niveles de carpetas. Esto te permite organizar los archivos de tu modelo en una estructura jerárquica. Los niveles disponibles son Orígenes de datos, Funciones definidas por el usuario (UDF), Expresiones compartidas, Perspectivas, Relaciones, Roles, Tablas, Columnas, Jerarquías, Medidas, Particiones, Elementos de cálculo y Traducciones.
+### Notificaciones
 
-**Ignorar objetos inferidos** (habilitado): No serializar los objetos que el motor infiere automáticamente. Esto reduce el desorden en los metadatos guardados.
+**Mostrar una notificación cuando se complete la actualización de datos** (habilitado): Muestra una notificación cuando finaliza una operación de actualización de datos.
 
-**Ignorar propiedades inferidas** (habilitado): No serializar las propiedades que el motor infiere automáticamente. Esto mantiene los metadatos guardados limpios y centrados en los valores establecidos explícitamente.
+### Scripts DAX
 
-**Ignorar marcas de tiempo** (habilitado): No serializar los metadatos de las marcas de tiempo. Esto es muy recomendable para el control de versiones, ya que evita cambios innecesarios en cada confirmación.
+**Usar comentarios como separadores** (habilitado): Inserta comentarios en los scripts DAX generados para que sean más fáciles de leer.
 
-**Ignorar etiquetas de linaje** (desactivado): No serializar los metadatos de las etiquetas de linaje de Power BI. Habilite esto si no desea que haya información de linaje en sus metadatos guardados.
-
-**Ignorar configuración de privacidad** (deshabilitado): No serializar la configuración de privacidad del origen de datos. Habilite esto si gestiona la configuración de privacidad por separado.
-
-**Incluir datos sensibles** (desactivado): Incluir información sensible, como contraseñas, en los metadatos serializados. No se recomienda por motivos de seguridad.
-
-**Ignorar particiones de actualización incremental** (deshabilitado): No serializar las particiones creadas por las políticas de actualización incremental. Habilite esto si desea que la actualización incremental se gestione por separado de sus metadatos guardados.
-
-**Dividir cadenas de varias líneas** (habilitado): Divide los valores de cadenas largas en varias líneas para mejorar la legibilidad en el control de versiones. Esto facilita la visualización de los cambios en las expresiones DAX y en otras propiedades de texto largo.
-
-**Ordenar matrices** (desactivado): Ordena los elementos de las matrices alfabéticamente para lograr una serialización coherente. Reduce las diferencias de ordenación en el control de versiones y cambia el orden de algunos elementos.
-
-### Configuración de serialización de TMDL
-
-**Modo de sangría** (tabulaciones): Elija entre tabulaciones o espacios para la sangría en los archivos TMDL. Las tabulaciones son la opción predeterminada y recomendada.
-
-**Espacios de sangría** (4): Cuando utilice espacios, especifique el número de espacios por nivel de sangría.
+**Ordenar elementos con script alfabéticamente** (deshabilitado): Ordena alfabéticamente los objetos de un Script DAX generado a partir de una selección de varios objetos. Cuando está desactivado, el script sigue el orden de selección.
 
 ## Funciones de IA
 
@@ -406,53 +415,6 @@ Una concesión permanente por recurso, que rige tanto el chat del asistente de I
 
 En las ediciones Enterprise, Consultancy y Trial, un administrador puede limitar cualquiera de estos elementos mediante [políticas](xref:policies), por separado para el chat y para el servidor MCP. Una lista desplegable limitada se muestra en modo de solo lectura. Consulta @ai-assistant para saber cómo solicita el chat lo que no cubre un permiso, y @mcp-server para saber qué ve un agente.
 
-<a name="miscellaneous"></a>
-
-## Tabular Editor > Varios
-
-![Preferencias varias](~/content/assets/images/pref-miscellaneous.png)
-
-### Sincronización de metadatos
-
-Estos ajustes controlan cómo gestiona Tabular Editor 3 los metadatos del modelo que cambian fuera de la aplicación. Los tres primeros se refieren a un modelo cargado desde una base de datos en una instancia de Analysis Services y se basan en un seguimiento de Analysis Services. **Volver a cargar automáticamente desde el disco** se aplica a un modelo cargado desde un archivo o una carpeta y supervisa esos archivos directamente.
-
-**Advertir cuando los metadatos locales no estén sincronizados con el modelo implementado** (habilitado): cuando está marcada esta opción, se muestra una barra de información dentro de Tabular Editor cada vez que haya realizado cambios locales en el modelo que aún no se hayan guardado en Analysis Services. La barra desaparece cuando guarda (**Ctrl+S**).
-
-**Rastrear cambios externos del modelo** (habilitado): Al igual que Power BI Desktop puede detectar cuándo una herramienta externa realiza un cambio en el modelo de datos, también puede hacerlo Tabular Editor. Esta opción solo es relevante para las instancias locales de Analysis Services (es decir, los procesos msmdsrv.exe que se ejecutan en el mismo equipo que Tabular Editor). Cuando está marcada, Tabular Editor inicia un seguimiento en Analysis Services y le notifica si se realizan cambios externos.
-
-**Actualizar automáticamente los metadatos del Tabular Object Model local** (habilitada): Cuando el mecanismo de seguimiento descrito anteriormente está habilitado, esta opción permite que Tabular Editor actualice automáticamente los metadatos del modelo cuando se detecta un cambio externo. Esto resulta útil si sueles pasar de Power BI Desktop a Tabular Editor 3 y viceversa.
-
-**Volver a cargar automáticamente desde el disco** (habilitado): Cuando está marcado, Tabular Editor supervisa los archivos de metadatos desde los que se cargó el modelo y vuelve a cargar el modelo cuando otra aplicación los cambia. A diferencia de los dos ajustes anteriores, esto no implica un seguimiento de Analysis Services: supervisa los propios archivos, por lo que abarca un modelo cargado desde un archivo `.bim` o desde una carpeta, independientemente de si hay o no un servidor implicado. Si el modelo tiene cambios sin guardar, Tabular Editor le preguntará qué copia desea conservar. Consulte [Recarga automática desde el disco](xref:auto-reload).
-
-**Limpiar rastros huérfanos de Tabular Editor**: Elimina todos los rastros de Analysis Services iniciados por cualquier instancia de Tabular Editor. Úselo cuando queden trazas después de que Tabular Editor 3 se haya cerrado inesperadamente.
-
-> [!NOTE]
-> El botón de limpieza solo está disponible cuando Tabular Editor está conectado a una instancia de Analysis Services.
-
-## Implementación de modelo > General
-
-![Preferencias de implementación de modelo](~/content/assets/images/pref-model-deployment.png)
-
-### Opciones de implementación
-
-**Agregar anotación de metadatos al implementar** (deshabilitado): Añade detalles de la implementación al modelo implementado: el usuario, el equipo cliente, la hora, la compilación de Tabular Editor y el modo de implementación.
-
-**Guardar copia de seguridad de Model.bim al implementar** (habilitado): Guarda una copia comprimida del `Model.bim` del modelo en la carpeta **Ubicación de la copia de seguridad** en cada implementación. No se guarda ninguna copia de seguridad mientras **Ubicación de copia de seguridad** esté vacía.
-
-**Ubicación de copia de seguridad**: La carpeta para las copias de seguridad de las implementaciones. Disponible cuando se selecciona **Guardar copia de seguridad de Model.bim al implementar**.
-
-### Opciones de guardado de modelo
-
-**Guardar copia de seguridad de Model.bim al guardar modelo** (habilitado): Guarda una copia comprimida del `Model.bim` del modelo en la carpeta **Ubicación de la copia de seguridad** cada vez que guarda el modelo. No se guarda ninguna copia de seguridad mientras **Ubicación de copia de seguridad** esté vacía.
-
-**Ubicación de copia de seguridad**: La carpeta para guardar las copias de seguridad. Disponible cuando se selecciona **Guardar copia de seguridad de Model.bim al guardar modelo**.
-
-## Implementación de modelo > Actualización de datos
-
-### Direct Lake
-
-**Actualización automática al guardar nuevas tablas** (habilitada): Actualiza un modelo Direct Lake cuando lo guarda con nuevas tablas. Si la desactiva, las nuevas tablas permanecerán sin procesar hasta que actualice el modelo, y las consultas que se realicen sobre ellas recurrirán al modo DirectQuery.
-
 ## Exploración de datos > Pivot Grid
 
 <!-- NUEVA CAPTURA DE PANTALLA (3.27.1): pref-pivot-grid.png. Muestra la sección «Mantener Pivot Grids abiertos cuando se abra un modelo diferente» y las etiquetas «Encabezados de campo» y «Lista de campos». -->
@@ -495,10 +457,11 @@ Estos ajustes controlan cómo gestiona Tabular Editor 3 los metadatos del modelo
 
 **Ejecutar automáticamente consultas DAX de forma predeterminada** (habilitado): Las nuevas consultas DAX se abren con la **Ejecución automática** habilitada, por lo que la consulta se vuelve a ejecutar cada vez que se realizan cambios en el modelo semántico implementado. Desactívela si prefiere ejecutar cada consulta usted mismo.
 
-**Mantener la ordenación y el filtrado existentes en la cuadrícula de resultados** (WhenQueryUnchanged): Controle si desea conservar los filtros y la ordenación de la cuadrícula al volver a ejecutar las consultas:
-- **Nunca**: la ordenación y el filtrado siempre se restablecen cuando se ejecuta una consulta.
-- **WhenQueryUnchanged**: la ordenación y el filtrado se restablecen solo cuando se modifica la consulta.
-- **Siempre**: la ordenación y el filtrado nunca se restablecen si las columnas aún existen.
+**Mantener la ordenación y el filtrado existentes en la cuadrícula de resultados** (cuando la consulta no se haya modificado): Controla si se deben conservar los filtros y la ordenación de la cuadrícula al volver a ejecutar consultas:
+
+- **Nunca**: la ordenación y el filtrado se restablecen cada vez que ejecuta la consulta
+- **Cuando la consulta no cambia**: la ordenación y el filtrado se restablecen solo cuando modifica la consulta, ignorando los cambios en los espacios en blanco y los comentarios.
+- **Always**: la ordenación y el filtrado nunca se restablecen para las columnas que siguen estando en el resultado
 
 ### Configuración de consulta
 
@@ -536,51 +499,93 @@ Estos ajustes controlan cómo gestiona Tabular Editor 3 los metadatos del modelo
 
 **Seguir la columna seleccionada en el Explorador TOM** (habilitado): Cuando selecciona una columna en la @tom-explorer-view, la vista previa de la tabla abierta desplaza esa columna hasta que quede visible y la resalta, lo cual es la forma más rápida de encontrar una columna de una tabla muy ancha. El mismo ajuste se puede activar y desactivar para una sola vista previa con **Seguir columna seleccionada** en la barra de herramientas de la vista previa de tabla.
 
+## Editores de texto > General
+
+![Página de preferencias generales de los editores de texto](~/content/assets/images/pref-text-editors-general.png)
+
+Configuración compartida por los editores de código.
+
+**Permitir pegado múltiple** (habilitado): Pegar el texto del portapapeles en cada selección, por ejemplo, en una selección de bloque realizada con **Alt**+seleccionar.
+
+**Mostrar indicadores en la barra de desplazamiento** (habilitado): Marca los mensajes sobre el código en la barra de desplazamiento vertical. Pasa el cursor sobre un marcador para leer el mensaje o haz clic en él para ir al código. Si esta opción está marcada, la barra de desplazamiento vertical siempre estará visible.
+
+**Ajuste de línea** (deshabilitado): Ajusta las líneas largas en los editores de código.
+
+**Mostrar indicador visual de ajuste de línea en:** Disponible mientras **Ajuste de línea** esté marcado. Marca **Fin de línea**, **Inicio de línea** o **Margen de línea** para marcar las líneas con salto automático en esa posición. Las tres opciones están desmarcadas de forma predeterminada.
+
 ## Editores de texto > Editor de DAX > General
 
 ![Configuración general del editor de DAX](~/content/assets/images/dax-editor-general.png)
 
-El editor DAX de Tabular Editor 3 es altamente configurable. Esta página ofrece ajustes para la configuración general del editor DAX:
+Configuración de la visualización del Editor de DAX, la sintaxis DAX que acepta, el formato DAX y la documentación de las funciones. Consulta @dax-editor.
+
+### General
 
 **Números de línea** (habilitado): Muestra los números de línea en el margen izquierdo del editor.
 
-**Plegado de código** (habilitado): Habilita las regiones contraíbles en el código DAX para mejorar la legibilidad. ¡Asegúrese de probar esta función!
+**Plegado de código** (habilitado): Muestra regiones plegables en el código DAX.
 
-**Espacios en blanco visibles** (desactivado): Muestra puntos para los espacios y flechas para las tabulaciones. Esto puede ser útil a la hora de diagnosticar problemas de sangría.
+**Espacios en blanco visibles** (deshabilitado): Muestra puntos para los espacios y flechas para las tabulaciones, por ejemplo, cuando diagnostica problemas de sangrado.
 
-**Guías de sangría** (habilitadas): Muestra líneas verticales para indicar los niveles de sangría.
+**Guías de sangría** (habilitado): Muestra líneas verticales que indican los niveles de sangría.
 
-**Usar tabulaciones** (desactivado): Cuando está marcado, se inserta un carácter de tabulación (`\t`) cada vez que se pulsa la tecla TAB. De lo contrario, se inserta un número de espacios correspondiente al ajuste **Ancho de sangría**.
+**Usar tabulaciones** (desactivado): Si está activado, al pulsar **Tab** se inserta un carácter de tabulación (`\t`). De lo contrario, el editor inserta el número de espacios establecido en **Ancho de tabulación/sangría**.
 
-**Estilo de comentario** (barras diagonales): DAX admite comentarios de línea que usan barras diagonales (`//`) o guiones (`--`). Este ajuste determina qué estilo de comentario se utiliza cuando Tabular Editor 3 genera código DAX.
+**Ancho de tabulación/sangría** (4): El ancho de una tabulación o sangría en columnas de caracteres, de 1 a 20.
 
-**Documentación de funciones DAX**: Use esta configuración para especificar qué URL abrir en el navegador web predeterminado cada vez que pulse F12 mientras el cursor esté situado sobre una función DAX. Las opciones incluyen https://dax.guide (recomendada) y la documentación oficial de Microsoft.
+**Estilo de comentario:** (Barras): El token de comentario que usa Tabular Editor cuando comentas código mediante una acción de la interfaz de usuario: **Barras** (`//`) o **Guiones** (`--`).
 
 ### Configuración de DAX
 
-**Configuración regional**: Especifique la configuración regional para las funciones y el formato de DAX.
+**Configuración regional** (EE. UU. (A, B, C, 1234.00)): El separador de lista y el separador decimal del código DAX: **EE. UU. (A, B, C, 1234.00)** o **No EE. UU. (A; B; C; 1234,00)**.
 
-**Configuración de la versión de Analysis Services**: Estos ajustes solo son relevantes cuando Tabular Editor 3 no puede determinar la versión de Analysis Services utilizada, como ocurre cuando se carga directamente un archivo Model.bim. En este caso, Tabular Editor intenta adivinar en qué versión se implementará el modelo, en función del nivel de compatibilidad. Si Tabular Editor informa de errores semánticos o de sintaxis incorrectos, configúrelos según la versión de Analysis Services en la que vaya a implementar.
+El resto de la configuración determina qué sintaxis de DAX acepta el editor. Tabular Editor 3 lo determina a partir de la instancia de Analysis Services a la que está conectado el modelo. Cuando no puede hacerlo, por ejemplo, cuando cargas un archivo Model.bim, lo deduce a partir del nivel de compatibilidad. Si el editor informa de errores de sintaxis o semánticos, configúralos para que coincidan con el motor en el que vas a implementar. El valor predeterminado de cada uno es **Detección automática**.
+
+**Motor semántico** (Detección automática): La versión del motor que se va a emular: **SSAS 2016**, **SSAS 2017**, **SSAS 2019**, **SSAS 2022** o **AAS / PBI (Más reciente)**. Las versiones más recientes son compatibles con más funciones DAX.
+
+**Predicados escalares** (Detección automática): Si un único predicado escalar en un argumento de filtro `CALCULATE` puede hacer referencia a varias columnas.
+
+**Filtro cruzado direccional** (detección automática): Si [CROSSFILTER](https://dax.guide/crossfilter) acepta la sintaxis direccional para las relaciones de muchos a muchos.
+
+**Literales de fecha** (Detección automática): Si se acepta la sintaxis de literal de fecha.
+
+**Atajo de medida/agregado** (detección automática): indica si los predicados escalares pueden contener referencias a medidas y funciones de agregación.
+
+**Variables con nombre de tabla** (Detección automática): Si una variable puede tener el mismo nombre que una tabla del modelo.
+
+Cada uno de los últimos cinco ajustes ofrece **Detección automática**, una opción **Permitir siempre** y una opción **Nunca permitir**.
+
+### DAX Formatter de SQLBI
+
+**Usar daxformatter.com en lugar del formateador integrado** (deshabilitado): Formatee el código DAX con el servicio web [daxformatter.com](https://www.daxformatter.com), que recibe el código que formatee. El formateador integrado no envía nada a través de la red. No está disponible cuando un administrador ha establecido la [directiva](xref:policies) `DisableWebDaxFormatter`.
+
+**Tiempo de espera de la solicitud (ms)** (5000): Disponible cuando la opción **Usar daxformatter.com en lugar del formateador integrado** está marcada. Cuánto tiempo esperar a que daxformatter.com responda, de 100 a 20 000 milisegundos.
+
+**Formato DAX predeterminado** (Líneas largas): El formato que aplica **F6**: **Líneas cortas** o **Líneas largas**. **Shift+F6** aplica el otro. Si has personalizado los atajos de formato en [Teclado](#tabular-editor--keyboard), esta opción no los modifica.
+
+### Documentación de funciones DAX
+
+**URL de la documentación** (`https://dax.guide/{0}`): La página que se abre en su navegador web cuando pulsa **F12** con el cursor sobre una función DAX. Elija [DAX Guide](https://dax.guide) o la documentación de Microsoft (`https://docs.microsoft.com/en-us/dax/{0}-function-dax`), o escriba una URL personalizada.
 
 ## Editores de texto > Editor de DAX > Formato automático
 
-![Ajustes de formato automático](~/content/assets/images/auto-formatting-settings.png)
+![Página de preferencias de formato automático del Editor de DAX](~/content/assets/images/auto-formatting-settings.png)
 
-El editor DAX es **muy** potente y le ayuda a crear un código DAX atractivo y legible mientras escribe.
+El Editor de DAX formatea su código mientras escribe. **Usar configuración de formato predeterminada** en la parte inferior de la página restaura todos los ajustes de la misma.
 
-**Formatear código automáticamente mientras escribe** (habilitado): Aplica reglas de formato cuando se pulsan determinadas teclas. Por ejemplo, cuando se cierra un paréntesis, todo lo que hay dentro de los paréntesis se formatea según los demás ajustes de esta página.
+**Formatear el código automáticamente mientras escribe** (habilitado): Aplica las reglas de formato cuando se pulsan determinadas teclas. Por ejemplo, al cerrar un paréntesis, todo lo que esté dentro del paréntesis se formatea según los demás ajustes de esta página. Las tres opciones siguientes están disponibles mientras esta casilla esté seleccionada.
 
-**Formatear llamadas a funciones automáticamente** (habilitado): Formatea las llamadas a funciones (espaciado entre argumentos y paréntesis) cuando se cierra un paréntesis.
+**Formatear automáticamente las llamadas a funciones** (habilitado): Añade espaciado entre los argumentos de la función cuando escribe el paréntesis de cierre.
 
-**Sangría automática** (habilitada): Esta opción aplica sangría automáticamente a los argumentos de la función cuando se inserta un salto de línea dentro de una llamada a función.
+**Sangría automática** (habilitado): Aplica sangría a la siguiente línea cuando abres una llamada a función o después de ciertas palabras clave.
 
-**Llave automática** (habilitada): Esta opción inserta automáticamente la llave o comilla de cierre cada vez que se introduce una llave o comilla de apertura.
+**Llaves automáticas** (habilitado): Insertar o saltar el carácter coincidente al escribir una llave o comilla de apertura o cierre.
 
-**Envolver selección** (habilitado): Cuando está habilitada, esta opción envuelve automáticamente la selección actual con la llave de cierre cuando se introduce una llave de apertura.
+**Envolver la selección** (habilitado): Cuando escribas una llave con código seleccionado, envuelve la selección entre las llaves. Cuando está desactivada, la llave reemplaza la selección.
 
 ### Reglas de formato
 
-Estos ajustes controlan cómo se formatean los espacios en blanco del código DAX, tanto cuando se produce el formateo automático como cuando el código se formatea manualmente.
+Esta configuración controla cómo se formatean los espacios en blanco del código DAX, tanto cuando se aplica el formato automático como cuando formateas el código manualmente.
 
 **Espacio después de funciones** (desactivado)
 
@@ -619,6 +624,8 @@ SUM(
 
 ***
 
+**Nueva línea antes del operador** (habilitado): Cuando una expresión binaria se divide en varias líneas, coloque el operador al principio de la siguiente línea. Cuando se desactiva, el operador permanece al final de la primera línea.
+
 **Rellenar paréntesis** (activado)
 
 # [Habilitado](#tab/pad-parentheses-on)
@@ -635,9 +642,9 @@ SUM(Sales[Amount])
 
 ***
 
-**Límite de línea de formato largo** (120): El número máximo de caracteres que se pueden mantener en una sola línea antes de que una expresión se divida en varias líneas, al usar la opción **Formatear DAX (líneas largas)**.
+**Límite de línea del formato largo** (120): El número máximo de caracteres en una línea antes de que una expresión se divida en varias líneas, al formatear DAX con líneas largas. Acepta de 10 a 200.
 
-**Límite de línea de formato corto** (60): El número máximo de caracteres que se pueden mantener en una sola línea antes de que una expresión se divida en varias líneas, al usar la opción **Formatear DAX (líneas cortas)**.
+**Límite de línea del formato corto** (60): El número máximo de caracteres en una línea antes de que una expresión se divida en varias líneas, al formatear DAX con líneas cortas. Acepta de 10 a 200.
 
 ### Mayúsculas y comillas
 
@@ -645,133 +652,275 @@ Además de formatear los espacios en blanco del código DAX, Tabular Editor 3 ta
 
 **Corregir calificadores de medida/columna** (habilitado): Cuando está marcada esta opción, los prefijos de tabla se eliminan automáticamente de las referencias a medidas y se insertan automáticamente en las referencias a columnas.
 
-**Mayúsculas preferidas para palabras clave** (MAYÚSCULAS): Este ajuste le permite cambiar las mayúsculas utilizadas para las palabras clave, como `ORDER BY`, `VAR`, `EVALUATE`, etc. También rige los valores fijos de las palabras clave que ofrece el autocompletado para las funciones que los utilizan: `ASC` y `DESC`, `KEEP`, `FIRST`, `LAST` y `DEFAULT`, las direcciones `CROSSFILTER` y los `EXPLICIT` y `INFERRED` de `LOOKUP`. Elija **Poner en mayúscula solo la primera letra** para que se le ofrezca `Explicit` en lugar de `EXPLICIT`.
+**Capitalización preferida de palabras clave** (Predeterminado): La capitalización de palabras clave, como `ORDER BY`, `VAR` y `EVALUATE`: **Predeterminado**, **Todo en MAYÚSCULAS**, **Todo en minúsculas** o **Capitalizar solo la primera letra**. **Predeterminado** escribe las palabras clave en mayúsculas, excepto las direcciones `CROSSFILTER` `Both`, `Oneway`, `Oneway_LeftFiltersRight` y `Oneway_RightFiltersLeft`. También rige los valores fijos de las palabras clave que ofrece el autocompletado para las funciones que los utilizan: `ASC` y `DESC`, `KEEP`, `FIRST`, `LAST` y `DEFAULT`, las direcciones `CROSSFILTER` y los `EXPLICIT` y `INFERRED` de `LOOKUP`. Elige **Capitalizar solo la primera letra** para que se ofrezca `Explicit`.
 
-**Mayúsculas preferidas para funciones** (MAYÚSCULAS): Este ajuste le permite cambiar las mayúsculas que se utilizan para las funciones, como `CALCULATE(...)`, `SUM(...)`, etc.
+**Capitalización preferida de funciones** (predeterminada): La capitalización de funciones, como `CALCULATE(...)` y `SUM(...)`, con las mismas opciones. **Predeterminado** escribe las funciones en mayúsculas.
 
 **Corregir mayúsculas de palabras clave/funciones** (habilitado): Cuando está marcada esta opción, las mayúsculas de las palabras clave y las funciones se corrigen automáticamente cada vez que el código se formatea automáticamente o manualmente.
 
-**Corregir mayúsculas de referencias de objetos** (habilitado): DAX es un lenguaje que no distingue entre mayúsculas y minúsculas. Cuando esto está habilitado, las referencias a tablas, columnas y medidas se corrigen automáticamente de modo que las mayúsculas coincidan con el nombre físico de los objetos a los que se hace referencia.
+**Corregir mayúsculas/minúsculas en referencias a objetos** (habilitado): DAX no distingue entre mayúsculas y minúsculas. Si se activa, las referencias a variables, tablas, columnas y medidas se corrigen automáticamente para que el uso de mayúsculas/minúsculas coincida con la definición del objeto al que se hace referencia.
 
-**Entrecomillar siempre tablas** (deshabilitado): Hacer referencia a ciertos nombres de tabla no requiere entrecomillarlos con comillas simples en DAX. Sin embargo, si prefiere que las referencias a tablas vayan siempre entre comillas, puede marcar esta opción.
+**Poner siempre comillas a los nombres de tabla** (deshabilitado): Poner comillas a todas las referencias a tablas. Cuando está desmarcada, el editor entrecomilla un nombre de tabla solo cuando es necesario, por ejemplo, cuando el nombre contiene caracteres especiales o coincide con el nombre de una función DAX.
 
-**Prefijar siempre las columnas de extensión** (deshabilitado): Las columnas de extensión se pueden definir sin un nombre de tabla. Cuando está marcado, el Editor de DAX añade el prefijo de la tabla a una columna de extensión.
+**Anteponer siempre el prefijo a las columnas de extensión** (deshabilitado): Las columnas de extensión se pueden definir sin un nombre de tabla. Cuando esta opción está seleccionada, el Editor de DAX añade el prefijo de tabla a una columna de extensión, incluso si está vacía: `''[ExtensionColumn]`.
 
 ## Editores de texto > Editor de DAX > Code Assist
 
 ![Preferencias de Code Assist del editor de DAX](~/content/assets/images/pref-dax-code-assist.png)
 
-En esta página, puede configurar las dos funciones más importantes de Code Assist, a saber, las descripciones emergentes (también llamadas «información de parámetros») y el autocompletado.
+Configure la información de los parámetros (sugerencias de llamadas), el autocompletado y las advertencias en el Editor de DAX.
 
-**Activador de autocompletar**: Controle cuándo aparece la lista de autocompletar. Las opciones incluyen la activación automática después de escribir un cierto número de caracteres o la activación manual con CTRL+Espacio.
+### Información de parámetros
 
-**Activador de información sobre llamadas**: Controle cuándo aparece la información sobre parámetros. Las opciones incluyen la activación automática al abrir un paréntesis de función o la activación manual.
+**Mostrar información de parámetros automáticamente** (habilitado): Muestra los parámetros de la función que está escribiendo. El menú desplegable situado debajo establece cuándo aparece la información de los parámetros: **Solo al escribir** (valor predeterminado), **Al escribir o mover el cursor** o **Siempre**.
 
-**Búsqueda incremental** (habilitada): habilita la búsqueda difusa/incremental en el autocompletado. Esto le permite encontrar elementos escribiendo partes de su nombre, no solo el principio.
+### Autocompletar código
 
-**Sugerir nombres de tablas** (habilitado): Incluir nombres de tablas en las sugerencias de autocompletado.
+**Mostrar ventana emergente de autocompletado automáticamente** (habilitado): Abre la lista de autocompletado mientras escribes. Cuando esté deshabilitada, ábrela con **Ctrl+Espacio**.
 
-**Entrecomillar siempre los nombres de tabla** (desactivado): Entrecomilla automáticamente los nombres de tabla en las sugerencias, incluso cuando no sea necesario.
+**Modo de autocompletado** (después de ingresar un carácter de espacio en blanco o una letra): disponible mientras esté marcada la opción **Mostrar ventana emergente de autocompletado automáticamente**. Cuando se abre la lista: **Después de ingresar solo una letra**, **Después de ingresar un carácter de espacio en blanco o una letra** o **Después de ingresar cualquier carácter**.
 
-**Mostrar solo la primera letra** (desactivado): Mostrar solo los elementos que comienzan con la letra escrita. Deshabilite esto para usar la búsqueda incremental en su lugar.
+**Manejar eliminación de caracteres** (habilitado): Mantén abierta la lista de autocompletado y vuelve a filtrarla cuando elimines caracteres. Cuando está desactivada, al eliminar un carácter se cierra la lista.
+
+**Mostrar funciones DAX obsoletas/no recomendadas** (desactivado): Muestra las funciones DAX obsoletas y no recomendadas en el autocompletado.
+
+**Preselección basada en el uso** (habilitado): Preselecciona los elementos que has elegido anteriormente en la sesión actual.
+
+**Referencias a expresiones KPI** (Sugerir solo expresiones KPI no vacías): Indica si el autocompletado sugiere referencias a expresiones KPI. Para una medida `[Sales Amount]` con un KPI, estas son `[_Sales Amount Status]`, `[_Sales Amount Goal]` y `[_Sales Amount Trend]`. Opciones:
+
+- **Nunca sugerir expresiones KPI**
+- **Sugerir solo expresiones KPI no vacías**
+- **Sugerir expresiones para todos los KPI del modelo**
+- **Sugerir expresiones para todas las medidas del modelo**
+
+**Permitir búsqueda incremental** (habilitado): Filtre la lista por las letras que aparecen en orden en el nombre de un elemento. Por ejemplo, al escribir `icqs` se obtienen coincidencias con `[Internet Current Quarter Sales]`.
+
+**Solo primera letra de cada palabra** (deshabilitado): Disponible mientras esté seleccionada la opción **Permitir búsqueda incremental**. Haga coincidir las letras que escriba solo con la primera letra de cada palabra del nombre de un elemento.
+
+### Errores y advertencias
+
+**Mostrar advertencias para variables no utilizadas** (habilitado): Muestra una advertencia cuando una expresión DAX declara una variable a la que nunca hace referencia.
 
 ## Editores de texto > Editor de DAX > Acciones de código
 
 ![Preferencias de acciones de código del editor de DAX](~/content/assets/images/pref-dax-code-actions.png)
 
-Configure las sugerencias automáticas de mejora del código:
+Configure las [acciones de código](xref:code-actions), las sugerencias de mejora de código y de refactorización en el margen izquierdo del Editor de DAX.
 
-**Prefijos de variables**: Defina los prefijos aceptables para los nombres de las variables (por ejemplo, `_`, `__`, `$`, `var_`, `var`, `v_`, `v`, `VAR_`). Las acciones de código sugieren añadir estos prefijos a los nombres de variables que no siguen la convención.
+**Mostrar acciones de código** (habilitado): Muestra sugerencias de acciones de código en el Editor de DAX.
 
-**Prefijos de columnas**: Defina los prefijos aceptables para los nombres de columnas temporales (p. ej., `@`, `$`, `_`, `x`, `x_`). Las acciones de código sugieren añadir estos prefijos a los nombres de columnas temporales que no siguen la convención.
+**Prefijo de variable** (`_`): El prefijo que las acciones de código aplican a los nombres de las variables: `_`, `__`, `$`, `var_`, `var`, `v_`, `v` o `VAR_`.
 
-## Editor SQL / Editor M / Editor C#
+**Aplicar mayúsculas de variable** (deshabilitado): Corregir las mayúsculas de los nombres de variables cuando se aplica una acción de código para variables.
 
-<!-- SE NECESITA IMAGEN: pref-code-editors.png
-     Una de las páginas de preferencias del editor SQL, el editor M y el editor C#. Los tres comparten un
-     diseño, por lo que una sola captura abarca la sección.
-     Texto alternativo: «La página de preferencias del editor de código, compartida por los editores de SQL, M y C#» -->
+**Mayúsculas preferidas para variables** (predeterminado): Disponible mientras esté seleccionada la opción **Aplicar mayúsculas de variable**. Las mayúsculas y minúsculas de los nombres de las variables después del prefijo: **Predeterminado**, **Todo en MAYÚSCULAS**, **Todo en minúsculas** o **Capitalizar solo la primera letra**.
 
-Hay opciones de configuración similares disponibles para los editores de scripts SQL, M (Power Query) y C#, incluidas las siguientes:
-- Resaltado de sintaxis y esquemas de color
-- Opciones de formateo automático
-- Funciones de Code Assist y autocompletado
-- Estilos de comentarios y preferencias de sangrado
+**Prefijo de columna de extensión** (`@`): El prefijo que las acciones de código aplican a las columnas de extensión: `@`, `$`, `_`, `x` o `x_`.
 
-Cada editor se puede personalizar de forma independiente para que coincida con tu estilo de programación preferido.
+## Editores de texto > Editor SQL / Editor M / Editor C#
 
-## Formateador DAX
+![Página de preferencias del editor de código, compartida por los editores de SQL, M y C#](~/content/assets/images/pref-code-editors.png)
 
-<!-- SE NECESITA IMAGEN: pref-dax-formatter.png
-     La página de preferencias del formateador DAX con su configuración predeterminada.
-     Texto alternativo: «La página de preferencias de DAX Formatter» -->
+Los nodos **Editor SQL**, **Editor M** y **Editor C#** tienen cada uno una página **General** con la misma configuración. Cada editor conserva sus propios valores.
 
-**Consentimiento para el formateador de DAX** (desactivado): Acepte enviar código DAX al servicio externo de formateo de DAX (www.daxformatter.com). Cuando está habilitado, puede usar este servicio para formatear código DAX de acuerdo con los estándares de la comunidad.
+**Números de línea** (habilitado): Muestra los números de línea en el margen izquierdo del editor.
 
-**Tiempo de espera de las solicitudes del formateador de DAX** (5000): Tiempo de espera en milisegundos para las solicitudes del formateador de DAX. Aumente este valor si suele recibir errores de tiempo de espera al usar el formateador de DAX.
+**Plegado de código** (habilitado): Muestra regiones plegables en el código.
 
-## Integración del Optimizador de DAX
+**Espacios en blanco visibles** (deshabilitado): Muestra puntos para los espacios y flechas para las tabulaciones.
 
-<!-- IMAGEN NECESARIA: pref-dax-optimizer.png
-     La página de preferencias de la integración con el Optimizador de DAX con su configuración predeterminada.
-     Texto alternativo: «La página de preferencias de la integración con el Optimizador de DAX» -->
+**Guías de sangría** (habilitado): Muestra líneas verticales que indican los niveles de sangría.
 
-Configure la integración con DAX Optimizer (solo en la Edición Enterprise):
+**Usar tabulaciones** (desactivado): Si está activado, al pulsar **Tab** se inserta un carácter de tabulación. De lo contrario, el editor inserta espacios.
 
-**Conectar automáticamente** (nulo/solicitar): Conectar automáticamente al Optimizador de DAX cuando esté disponible. Cuando no está configurada, aparece un mensaje la primera vez.
+## Comparación de esquema
 
-**Ofuscar archivos VPAX** (habilitado): anonimiza los metadatos del modelo al enviarlos al Optimizador de DAX. Esto protege la información confidencial, como los nombres de tablas y columnas, al tiempo que permite realizar análisis.
+![Preferencias de comparación de esquema](~/content/assets/images/pref-schema-compare.png)
 
-**Directorio del diccionario de ofuscación** (`%LocalAppData%\TabularEditor3\DaxOptimizer`): Especifique dónde se almacenan los diccionarios de ofuscación. El diccionario mantiene una ofuscación coherente en múltiples análisis.
+Configura cómo Tabular Editor detecta e informa de los cambios en el esquema de origen cuando actualizas los esquemas de las tablas.
+
+### Detección de cambios de esquema
+
+**Usar Analysis Services para la detección de cambios** (deshabilitado): Detecta los cambios en el esquema ejecutando una operación de actualización en la base de datos de Analysis Services. Úselo para los orígenes de datos de los que Tabular Editor no puede leer los esquemas directamente.
+
+### Configuración de comparación de esquema
+
+**Ignorar importaciones de nuevas columnas** (desactivado): No importar nuevas columnas desde el origen.
+
+**Ignorar cambios en descripción de columnas** (deshabilitado): Ignora las diferencias entre la descripción de una columna importada y la descripción de columna en el origen. Algunos orígenes de datos proporcionan descripciones de las columnas.
+
+**Ignorar cambios en tipo de datos de columnas** (desactivado): No informar de las columnas de origen que se asignen a un tipo de datos diferente al de la columna importada.
+
+**Ignorar cambios de tipo de datos de decimal a punto flotante** (deshabilitado): Disponible mientras esté desmarcada la opción **Ignorar cambios en tipo de datos de columnas**. No informe de columnas importadas como Decimal que tengan un tipo de punto flotante en el origen.
+
+## Formatos de archivo > General
+
+![La página de preferencias generales de formatos de archivo con las secciones de configuración de serialización](~/content/assets/images/pref-file-formats-general.png)
+
+La configuración de serialización de esta página y de las páginas **Guardar en carpeta** se aplica cuando guardas con **Archivo > Guardar como** o **Archivo > Guardar en carpeta** y el modelo no tiene ninguna configuración de serialización almacenada, o cuando desmarcas **Usar configuración de serialización de anotaciones** en el cuadro de diálogo de guardado. **Archivo > Guardar** utiliza la configuración almacenada con el modelo, que puedes editar en **Modelo > Opciones de serialización...**.
+
+### Power BI Desktop
+
+**Usar el nombre de archivo PBIX como nombre de base de datos al serializar** (habilitado): Cuando guarde un modelo cargado desde Power BI Desktop como un archivo Model.bim o una carpeta, reemplace el nombre de la base de datos, un GUID generado por Power BI Desktop, con el nombre del archivo .pbix.
+
+### Nuevos modelos
+
+**Usar último predeterminado** (habilitado): Crea modelos nuevos con el nivel de compatibilidad más reciente. Mientras esté marcada, la opción **Nivel de compatibilidad** no estará disponible.
+
+**Nivel de compatibilidad** (1600): El nivel de compatibilidad de los modelos nuevos cuando la opción **Usar último predeterminado** está desmarcada. Las opciones son las mismas que en el cuadro de diálogo **Nuevo modelo**:
+
+| Nivel | Objetivo |
+|---|---|
+| 1200 | Azure Analysis Services / SQL Server 2016 o posterior |
+| 1400 | Azure Analysis Services / SQL Server 2017 o posterior |
+| 1500 | Azure Analysis Services / SQL Server 2019 o posterior |
+| 1600 | Azure Analysis Services / SQL Server 2022 o posterior |
+| 1700 | Azure Analysis Services / SQL Server 2025 o posterior |
+| 1706 | Power BI / Fabric |
+
+1700 es el nivel más alto que admite Analysis Services; 1706 es el nivel más alto en general y solo está disponible para Power BI y Fabric.
+
+**Usar base de datos del área de trabajo** (habilitado): Crea una base de datos del área de trabajo para los modelos nuevos, de modo que puedas consultar y probar el modelo mientras lo desarrollas.
+
+**Formato de guardado predeterminado** (Preguntar siempre): El formato del primer guardado de un nuevo modelo: **Preguntar siempre**, **Archivo (Model.bim)**, **Carpeta (Database.json)** o **TMDL**.
+
+**Crear archivo de opciones de usuario (.tmuo)** (habilitado): Cree el archivo de opciones de usuario (.tmuo) cuando guarde un modelo nuevo por primera vez. El archivo contiene credenciales de origen de datos cifradas y otras configuraciones específicas del usuario para el modelo.
+
+### Configuración general de serialización
+
+Todos los formatos usan esta configuración: archivos Model.bim, carpetas Database.json y carpetas TMDL.
+
+**Incluir información sensible** (deshabilitado): Incluir propiedades sensibles, como la propiedad `Password` de un origen de datos. Si la marcas, los archivos guardados contendrán esos valores en texto sin formato.
+
+**Ignorar particiones de actualización incremental** (habilitado): No guardar las particiones que crea una política de actualización incremental. En los archivos Model.bim y las carpetas TMDL, una tabla que se queda sin particiones recibe una única partición con la expresión de origen de la política, de modo que el modelo se abre en Power BI Desktop.
+
+### Configuración de serialización JSON
+
+Los archivos Model.bim y las carpetas Database.json usan esta configuración. Las carpetas TMDL no las usan.
+
+**Ignorar objetos inferidos** (habilitado): No serialices los objetos que el motor infiere.
+
+**Ignorar propiedades inferidas** (habilitado): No serialices las propiedades que el motor infiere.
+
+**Ignorar marcas de tiempo** (habilitado): No serialices los metadatos de marca de tiempo. Si se guarda sin cambios en el modelo, los archivos se mantienen sin cambios.
+
+**Ignorar etiquetas de linaje** (deshabilitado): No serialices las etiquetas de linaje de Power BI.
+
+**Ignorar configuración de privacidad** (desactivado): No serialices la propiedad `PrivacySetting` de los orígenes de datos. Márquela si implementa con una versión de Microsoft.AnalysisServices.Deployment que no admita la propiedad.
+
+**Dividir cadenas de varias líneas** (habilitado): Escribe cadenas de varias líneas, como expresiones DAX, como un array de líneas.
+
+**Ordenar matrices por nombre** (deshabilitado): Ordena algunas matrices JSON, como roles y perspectivas, por nombre.
+
+## Formatos de archivo > Guardar en carpeta
+
+![Página de preferencias de Guardar en carpeta con la configuración del formato Guardar en carpeta](~/content/assets/images/pref-save-to-folder.png)
+
+**Formato de Guardar en carpeta** (TMDL): El formato en el que escribe **Archivo > Guardar en carpeta**: **TMDL** o **Carpeta (Database.json)**. Un modelo cargado desde una carpeta mantiene el formato de su carpeta al guardarlo con **Archivo > Guardar**.
+
+Debajo del formato, la página enlaza con **Modelo > Opciones de serialización...**, que edita la configuración de serialización almacenada con el modelo cargado. Al hacer clic en el enlace, se aplican los cambios, se cierra el cuadro de diálogo «Preferencias» y se abre **Modelo > Opciones de serialización...**. Si no hay ningún modelo cargado, la ruta del menú es texto sin formato.
+
+## Formatos de archivo > Guardar en carpeta > Serialización JSON
+
+Configuración para guardar en una carpeta Database.json. **Restablecer valores predeterminados** restaura todos los ajustes de la página.
+
+### Configuración de Database.json
+
+**Serializar relaciones en las tablas de origen** (habilitado): Almacena cada relación como una anotación en la tabla de su lado de origen.
+
+**Serializar información de pertenencia a perspectivas en los objetos** (habilitado): Almacena la pertenencia a perspectivas como una anotación en cada objeto.
+
+**Serializar traducciones en objetos traducidos** (habilitado): Almacena las traducciones de metadatos como una anotación en cada objeto traducido.
+
+**Anteponer números secuenciales a los nombres de archivo** (desactivado): Anteponer a cada nombre de archivo la posición del objeto en su colección. A continuación, la carpeta mantiene el orden de los metadatos.
+
+**Profundidad de la serialización** (todos los niveles): Los tipos de objetos que obtienen su propio archivo: orígenes de datos, funciones definidas por el usuario (UDFs), expresiones compartidas, perspectivas, relaciones, roles, tablas, columnas, jerarquías, medidas, particiones, elementos de cálculo y traducciones. Las relaciones, las perspectivas y las traducciones se ocultan cuando se activa la opción correspondiente **Serializar...** que aparece más arriba.
+
+## Formatos de archivo > Guardar en carpeta > Serialización TMDL
+
+Configuración para guardar en una carpeta [TMDL](xref:tmdl). **Restablecer valores predeterminados** restaura todos los ajustes de la página.
+
+![Página de preferencias de serialización TMDL con la opción «Guardar objetos en archivos separados» marcada](~/content/assets/images/pref-tmdl-serialization.png)
+
+### Configuración de TMDL
+
+**Incluir orden de metadatos** (habilitado): Escribir el orden de los objetos en `model.tmdl`.
+
+**Sangría** (Tabulaciones): Sangría con tabulaciones o espacios.
+
+**Indentation width** (4): El número de espacios por nivel de sangría cuando **Indentation** es Espacios.
+
+**Encoding** (UTF8): La codificación de archivo de los archivos `.tmdl`.
+
+**Estilo de nueva línea** (Windows): El salto de línea: Predeterminado, Windows o Linux. El valor predeterminado utiliza el salto de línea del sistema operativo que guarda el modelo.
+
+**Estilo de mayúsculas** (camelCase): El uso de mayúsculas y minúsculas de las palabras clave de TMDL, como los nombres de propiedades y los tipos de objetos.
+
+**Estilo de recorte de expresiones** (Sin recorte): Cómo se recortan los espacios en blanco en las líneas de expresiones: Sin recorte, Recortar espacios en blanco finales o Recortar espacios en blanco iniciales/comunes.
+
+**Guardar objetos en archivos independientes** (deshabilitado): Guarda cada objeto de un tipo activado en el árbol situado debajo de él en su propio archivo. Todos los tipos están marcados de forma predeterminada, y no se puede desmarcar **Tablas**, **Perspectivas**, **Roles** ni **Traducciones**. Solo para la Edición Enterprise. Consulta @tmdl-per-object-serialization.
 
 ## Formatos de archivo > Analizador VertiPaq
 
-![Preferencias del Analizador VertiPaq](~/content/assets/images/pref-vertipaq-analyzer.png)
+![Página de preferencias del Analizador VertiPaq](~/content/assets/images/pref-vertipaq-analyzer.png)
 
-**Incluir metadatos del TOM** (habilitado): Incluir los metadatos del Tabular Object Model en las estadísticas del VertiPaq Analyzer. Esto proporciona información más completa sobre la estructura de su modelo.
+### Formato de archivo VPAX
 
-**Leer estadísticas de datos** (habilitado): Leer estadísticas analizando los datos reales (más preciso, pero más lento). Cuando está desactivada, solo se utilizan los metadatos. Si falla la lectura de estadísticas de los datos, por ejemplo, cuando una columna de alta cardinalidad supera el límite de memoria por consulta de una capacidad de Power BI, **Recopilar estadísticas** recopila las estadísticas de los metadatos y aparece una advertencia de **Estadísticas recopiladas sin leer los datos**.
+**Incluir TOM** (habilitado): Incluya el Tabular Object Model (TOM) completo en las exportaciones del Analizador VertiPaq (VPAX).
 
-**Modo de extracción Direct Lake** (ResidentOnly): Cómo extraer estadísticas de modelos Direct Lake:
-- **ResidentOnly**: Solo analizar los datos cargados actualmente en la memoria.
-- **Todos**: Incluir datos no residentes (más lento, puede activar la carga de datos)
+### Configuración del Analizador VertiPaq
 
-**Leer estadísticas de las vistas de administración dinámica** (desactivado): Utilice las DMV para recopilar estadísticas (más rápido, pero menos preciso). Esta es una alternativa a la lectura de datos.
+**Leer estadísticas de datos** (habilitado): Analiza los datos del modelo para obtener estadísticas. Es más preciso que depender de las vistas de administración dinámica y más lento en modelos grandes. Si falla la lectura de estadísticas a partir de los datos, por ejemplo, cuando una columna de alta cardinalidad supera el límite de memoria por consulta de una capacidad de Power BI, **Recopilar estadísticas** recopila las estadísticas a partir de los metadatos y aparece la advertencia **Estadísticas recopiladas sin leer los datos**. Las opciones siguientes están disponibles mientras esta casilla esté seleccionada.
 
-**Filas de muestra de relaciones** (3): Número de filas que se van a muestrear al analizar las relaciones. Los valores más altos proporcionan una mayor precisión, pero tardan más.
+**Leer estadísticas de tablas DirectQuery** (deshabilitado): Incluye tablas DirectQuery al recopilar estadísticas.
 
-**Tamaño de lote de columnas** (50): Número de columnas que se van a analizar en cada lote. Ajusta este valor en función del tamaño de tu modelo y de tus requisitos de rendimiento.
+**Muestras de violación de integridad referencial** (3): El número de muestras de violación de integridad referencial que se recuperarán, de 1 a 100.
 
-## Integración con Power BI
+**Estadísticas de modelos Direct Lake** (solo columnas residentes): De qué columnas de un modelo Direct Lake se recopilarán estadísticas: **Solo columnas residentes**, **Solo columnas referenciadas** o **Todas**.
 
-![Preferencias de integración de Power BI](~/content/assets/images/pref-power-bi.png)
+**Tamaño de lote de columnas** (50): El tamaño de lote utilizado al recopilar estadísticas de columnas, de 1 a 9999.
 
-**URL base del punto de conexión de Power BI** (`https://api.powerbi.com`): la URL base para las llamadas a la API de Power BI. Cambie esto si está trabajando con una nube soberana o un entorno personalizado.
+## Implementación de modelo > General
 
-**URL base del punto de conexión de Fabric** (`https://api.fabric.microsoft.com`): La URL base para las llamadas a la API de Microsoft Fabric. Cambie esto si está trabajando con una nube soberana o un entorno personalizado.
+![Preferencias de implementación de modelo](~/content/assets/images/pref-model-deployment.png)
 
-**Usar el navegador integrado para la autenticación** (habilitado): Usa el navegador integrado para la autenticación OAuth en lugar del navegador del sistema. Esto proporciona una experiencia más integrada.
+### Opciones de implementación
 
-## Configuración de proxy
+**Agregar anotación de metadatos al implementar** (deshabilitado): Añade detalles de la implementación al modelo implementado: el usuario, el equipo cliente, la hora, la compilación de Tabular Editor y el modo de implementación.
 
-![Preferencias de configuración de proxy](~/content/assets/images/pref-proxy-settings.png)
+**Guardar copia de seguridad de Model.bim al implementar** (habilitado): Guarda una copia comprimida del `Model.bim` del modelo en la carpeta **Ubicación de la copia de seguridad** en cada implementación. No se guarda ninguna copia de seguridad mientras **Ubicación de copia de seguridad** esté vacía.
 
-**Tipo de proxy** (Ninguno): Elija entre:
-- **Ninguno**: Sin configuración de proxy
-- **Sistema**: Utilizar la configuración de proxy del sistema
-- **Personalizado**: Especifica una configuración de proxy personalizada.
+**Ubicación de copia de seguridad**: La carpeta para las copias de seguridad de las implementaciones. Disponible cuando se selecciona **Guardar copia de seguridad de Model.bim al implementar**.
 
-**Dirección de proxy**: La dirección del servidor proxy (p. ej., `http://proxy.company.com:8080`).
+### Opciones de guardado de modelo
 
-**Usuario del proxy**: Nombre de usuario para la autenticación del proxy, si es necesario.
+**Guardar copia de seguridad de Model.bim al guardar modelo** (habilitado): Guarda una copia comprimida del `Model.bim` del modelo en la carpeta **Ubicación de la copia de seguridad** cada vez que guarda el modelo. No se guarda ninguna copia de seguridad mientras **Ubicación de copia de seguridad** esté vacía.
 
-**Contraseña del proxy**: Contraseña para la autenticación del proxy (almacenada cifrada).
+**Ubicación de copia de seguridad**: La carpeta para guardar las copias de seguridad. Disponible cuando se selecciona **Guardar copia de seguridad de Model.bim al guardar modelo**.
 
-**Usar credenciales predeterminadas** (habilitado): Usar las credenciales actuales de Windows para la autenticación del proxy. Esto implementa [el mismo comportamiento que Power BI Desktop](https://docs.microsoft.com/power-bi/connect-data/desktop-troubleshooting-sign-in#using-default-system-credentials-for-web-proxy).
+## Implementación de modelo > Actualización de datos
 
-**Omitir el proxy en local** (habilitado): Omitir el proxy para las direcciones locales. Se recomienda por motivos de rendimiento.
+### Direct Lake
 
-**Lista de omisión del proxy**: Lista de direcciones que deben omitir el proxy (p. ej., `localhost;*.company.local`).
+Esta sección aparece solo en la Edición Enterprise.
+
+**Actualización automática al guardar nuevas tablas** (habilitada): Actualiza un modelo Direct Lake cuando lo guarda con nuevas tablas. Si la desactiva, las nuevas tablas permanecerán sin procesar hasta que actualice el modelo, y las consultas que se realicen sobre ellas recurrirán al modo DirectQuery.
+
+## Optimizador de DAX > General
+
+![Página de preferencias generales del Optimizador de DAX](~/content/assets/images/pref-dax-optimizer.png)
+
+Configuración para la [integración con el Optimizador de DAX](xref:dax-optimizer-integration).
+
+### Configuración del Optimizador de DAX
+
+**Conectar automáticamente al iniciar** (deshabilitado): Conéctese al servicio del Optimizador de DAX cuando se inicie Tabular Editor 3.
+
+### Ofuscación
+
+**Usar ofuscación VPAX de forma predeterminada** (habilitada): Marque la opción para ofuscar un archivo VPAX de forma predeterminada cuando lo cargue al Optimizador de DAX.
+
+**Ubicación del diccionario de ofuscación VPAX** (`%LocalAppData%\TabularEditor3\DaxOptimizer`): La carpeta en la que se almacenan los diccionarios de ofuscación.
 
 ## Próximos pasos
 
