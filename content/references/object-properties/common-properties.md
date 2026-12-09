@@ -2,7 +2,7 @@
 uid: object-properties-common
 title: Common properties
 author: Jeroen ter Heerdt
-updated: 2026-11-13
+updated: 2026-12-07
 applies_to:
   products:
     - product: Tabular Editor 2
@@ -84,6 +84,8 @@ In a C# script, use `GetExtendedProperty` and `SetExtendedProperty`.
 The names of the properties that you changed on an object that comes from another source, such as a table in a composite model or an object that Power BI generates. When the engine synchronizes the object from its source, it doesn't overwrite the properties in this list.
 
 Tabular Editor 3 doesn't add entries to this list. When you change such a property, add its name yourself. Type a comma-separated list of TOM property names, for example `Name,FormatString`, or expand the property and select the check box next to a property name. Duplicates and names that aren't properties of the object are ignored. The expanded list always includes `Name`, plus the properties already in the list. To empty the list, right-click the property and select **Clear Changed Properties**.
+
+For renamed Direct Lake tables and columns, see @direct-lake-entity-updates-reverting.
 
 ### DAX identifier
 `DaxObjectFullName` · string · Metadata · read-only · *computed*

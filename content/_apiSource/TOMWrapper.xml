@@ -126,6 +126,14 @@
             other models to honor the implicit load).
             </summary>
         </member>
+        <member name="M:TabularEditor.TOMWrapper.ExpressionPropertyExtension.GetDefaultOrFirstExpressionProperty(TabularEditor.TOMWrapper.IExpressionObject)">
+            <summary>
+            Determines which <see cref="T:TabularEditor.TOMWrapper.ExpressionProperty"/> should be preselected when the specified object is
+            loaded into an expression editor. The property is derived from the object itself, so the result is
+            always either <c>null</c> or one of the properties returned by <see cref="M:TabularEditor.TOMWrapper.IExpressionObject.GetExpressionProperties"/>.
+            Returns <c>null</c> when the object has no editable expression at all.
+            </summary>
+        </member>
         <member name="M:TabularEditor.TOMWrapper.Utils.TabularDeployer.Deploy(Microsoft.AnalysisServices.Tabular.Database,System.String,System.String,TabularEditor.TOMWrapper.Utils.DeploymentOptions,System.Threading.CancellationToken)">
             <summary>
             Deploys the specified database to the specified target server and database ID, using the specified options.
@@ -148,8 +156,9 @@
             <summary>
             This method transforms a JObject representing a CreateOrReplace TMSL script, so that the script points
             to the correct database to be overwritten, and that the correct ID and Name properties are set. In
-            addition, the method will replace any Roles, RoleMembers, Data Sources and Partitions in the TMSL with
-            the corresponding TMSL from the specified orgDb, depending on the provided DeploymentOptions.
+            addition, the method will replace any Roles, RoleMembers, Data Sources, Partitions, Shared Expressions
+            and Linguistic Metadata in the TMSL with the corresponding TMSL from the specified orgDb, depending on
+            the provided DeploymentOptions.
             </summary>
         </member>
         <member name="P:TabularEditor.TOMWrapper.Utils.CredentialPromptEventArgs.PromptTitle">
@@ -241,8 +250,10 @@
             <param name="ThrowIfEnterprise"></param>
             <param name="RemoveRoleMemberIds"></param>
             <param name="AutoRefresh">Indicates that the model should be refreshed after successful deployment</param>
+            <param name="DeployLinguisticMetadata">When false, the linguistic metadata (Q&amp;A synonyms, Power BI AI instructions and AI data schema) of each culture
+            on an existing destination database is kept as-is</param>
         </member>
-        <member name="M:TabularEditor.TOMWrapper.Utils.DeploymentOptions.#ctor(TabularEditor.TOMWrapper.Utils.DeploymentMode,System.Boolean,System.Boolean,System.Boolean,System.Boolean,System.Boolean,System.Boolean,System.Boolean,System.Boolean,System.Boolean)">
+        <member name="M:TabularEditor.TOMWrapper.Utils.DeploymentOptions.#ctor(TabularEditor.TOMWrapper.Utils.DeploymentMode,System.Boolean,System.Boolean,System.Boolean,System.Boolean,System.Boolean,System.Boolean,System.Boolean,System.Boolean,System.Boolean,System.Boolean)">
             <summary>
             
             </summary>
@@ -256,6 +267,8 @@
             <param name="ThrowIfEnterprise"></param>
             <param name="RemoveRoleMemberIds"></param>
             <param name="AutoRefresh">Indicates that the model should be refreshed after successful deployment</param>
+            <param name="DeployLinguisticMetadata">When false, the linguistic metadata (Q&amp;A synonyms, Power BI AI instructions and AI data schema) of each culture
+            on an existing destination database is kept as-is</param>
         </member>
         <member name="P:TabularEditor.TOMWrapper.Utils.DeploymentOptions.DeployMode">
             <summary></summary>
@@ -286,6 +299,10 @@
         </member>
         <member name="P:TabularEditor.TOMWrapper.Utils.DeploymentOptions.AutoRefresh">
             <summary>Indicates that the model should be refreshed after successful deployment</summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Utils.DeploymentOptions.DeployLinguisticMetadata">
+            <summary>When false, the linguistic metadata (Q&amp;A synonyms, Power BI AI instructions and AI data schema) of each culture
+            on an existing destination database is kept as-is</summary>
         </member>
         <member name="P:TabularEditor.TOMWrapper.Utils.DeploymentOptions.Default">
             <summary>
@@ -500,6 +517,13 @@
             This method encapsulates the logic of how the tree representation of the tabular model should be structured
             </summary>
         </member>
+        <member name="P:TabularEditor.TOMWrapper.ITabularModelHandler.AsyncSynchronizer">
+            <summary>
+            Like <see cref="P:TabularEditor.TOMWrapper.ITabularModelHandler.Synchronizer"/>, but must always defer - never run the action inline, even when called
+            on the synchronization thread. Used to deliver the property-change notifications that follow a semantic
+            analysis, which are raised both from a background thread and re-entrantly from the UI thread.
+            </summary>
+        </member>
         <member name="T:TabularEditor.TOMWrapper.PowerBI.PowerBIGovernance">
             <summary>
             Contains methods that governs the rules when editing Power BI data models (such as
@@ -510,6 +534,37 @@
             <summary>
             Represents a Power BI Template (.pbit) file. Constructor loads the file into memory. Provides properties for
             getting and setting the data model json, as well as saving the content back to a .pbit file.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.CustomPropertyDescriptor.CanResetValue(System.Object)">
+            <summary>
+            Drives the property grid's native Reset command, which means "revert to the value at the last
+            save" - and nothing else. It never removes anything: clearing a KPI, a refresh policy or a
+            sort-by column is what the dedicated <see cref="T:TabularEditor.PropertyGridUI.PropertyAction"/>s ("Remove KPI", ...) are
+            for, and a Reset that silently deleted a KPI the model was loaded with would be a data-loss
+            trap. What a row reverts follows what the row stands for:
+            <list type="bullet">
+            <item>a plain or indexed property: that property;</item>
+            <item>an indexed collection (<c>Annotations</c>): every changed key beneath it - a deleted
+            key has no row of its own left to reset from;</item>
+            <item>an owned sub-object (a measure's <c>KPI</c>): its removal (the saved sub-object is
+            re-attached), its addition (the property goes back to nothing) or its edited properties -
+            whichever the row currently shows.</item>
+            </list>
+            The type's own reset-to-default (<see cref="M:TabularEditor.TOMWrapper.DynamicPropertyObject.CanReset(System.String)"/> or a
+            <c>ResetXxx</c> method) is still honored when there is nothing to revert. Governance is
+            enforced inside <see cref="T:TabularEditor.TOMWrapper.Undo.NetChangeRevert"/>, so a get-only collection property can be
+            reverted through its indexer even though it has no setter.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.CustomPropertyDescriptor.ResetTargets(System.Object)">
+            <summary>
+            The wrapper objects this descriptor writes to. The grid passes a single instance, or the
+            <c>object[]</c> of a multi-object selection; when it passes neither, the instance the
+            descriptor was built for is the target. <see cref="T:TabularEditor.TOMWrapper.ITabularObject"/> rather than
+            <see cref="T:TabularEditor.TOMWrapper.TabularObject"/> so that the Model's nested <b>Database</b> rows have a target at
+            all - the Database is not a <see cref="T:TabularEditor.TOMWrapper.TabularObject"/>, and <see cref="T:TabularEditor.TOMWrapper.Undo.NetChangeRevert"/>
+            maps it onto its Model. Anything else it does not understand it skips.
             </summary>
         </member>
         <member name="T:TabularEditor.TOMWrapper.DynamicPropertyObject">
@@ -1169,7 +1224,7 @@
         <member name="T:TabularEditor.TOMWrapper.IndexingBehavior">
             <summary>
             Controls how the AnalysisServices engine builds and persists indexes.
-            </summary><remarks>This enum is only supported when the compatibility level of the database is at Preview or above.</remarks>
+            </summary><remarks>This enum is only supported when the compatibility level of the database is at 1706 or above.</remarks>
         </member>
         <member name="F:TabularEditor.TOMWrapper.IndexingBehavior.Off">
             <summary>
@@ -1524,7 +1579,7 @@
         <member name="F:TabularEditor.TOMWrapper.RefreshType.Indexes">
             <summary>
             Refresh indexes.
-            </summary><remarks>This value is only supported when the compatibility level of the database is at Preview or above.</remarks>
+            </summary><remarks>This value is only supported when the compatibility level of the database is at 1706 or above.</remarks>
         </member>
         <member name="T:TabularEditor.TOMWrapper.RelationshipEndCardinality">
             <summary>
@@ -2412,7 +2467,12 @@
         <member name="P:TabularEditor.TOMWrapper.Column.StringIndexingBehavior">
             <summary>
             This property allows building and persisting of string column's index. A column may use one of the following values: Off, Auto, Explicit or Full. Default value for the property is Auto. Setting it to Auto will build an index but not persist it. Setting it to Explicit will build and persist an index by running command RefreshIndex. Setting it to Full will build and persist an index by running either RefreshRecalc, RefreshFull or RefreshIndex command.
-            </summary><remarks>This property is only supported when the compatibility level of the database is at Preview or above.</remarks>
+            </summary><remarks>This property is only supported when the compatibility level of the database is at 1706 or above.</remarks>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Column.FullTextIndexingBehavior">
+            <summary>
+            This property controls building and persisting of string column's full-text index powered by Tantivy. A column may use one of the following values: Off, Explicit or Full. Default value for the property is Off. Setting it to Explicit will build and persist an index by running command RefreshIndex. Setting it to Full will build and persist a full-text index during refresh operations. Both Explicit and Full enable TEXTCONTAINS and TEXTSIMILARITY DAX functions.
+            </summary><remarks>This property is only supported when the compatibility level of the database is at 1708 or above.</remarks>
         </member>
         <member name="P:TabularEditor.TOMWrapper.Column.Table">
             <summary>The parent table of the current Column.</summary>
@@ -2681,6 +2741,11 @@
         <member name="P:TabularEditor.TOMWrapper.ColumnCollection.StringIndexingBehavior">
             <summary>
             Sets the StringIndexingBehavior property of all objects in the collection at once.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.ColumnCollection.FullTextIndexingBehavior">
+            <summary>
+            Sets the FullTextIndexingBehavior property of all objects in the collection at once.
             </summary>
         </member>
         <member name="P:TabularEditor.TOMWrapper.ColumnCollection.SortByColumn">
@@ -3367,6 +3432,11 @@
             Enumerates the <see cref="T:TabularEditor.TOMWrapper.Variation"/> objects in which this hierarchy is used
             </summary>
         </member>
+        <member name="P:TabularEditor.TOMWrapper.Hierarchy.DaxObjectName">
+            <summary>
+            Gets an unqualified reference to this hierarchy, for use in a DAX expression
+            </summary>
+        </member>
         <member name="P:TabularEditor.TOMWrapper.Hierarchy.DaxObjectFullName">
             <summary>
             Gets a fully qualified reference to this hirearchy
@@ -3731,6 +3801,13 @@
         <member name="M:TabularEditor.TOMWrapper.BasicRefreshPolicy.#ctor(Microsoft.AnalysisServices.Tabular.BasicRefreshPolicy,TabularEditor.TOMWrapper.TabularModelHandler)">
             <summary>
             CTOR - only called from static factory methods on the class
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.BasicRefreshPolicy.MissingSettings">
+            <summary>
+            Names of the window settings a refresh cannot do without and that are still unset: a
+            granularity left at <see cref="F:TabularEditor.TOMWrapper.RefreshGranularityType.Invalid"/> or a period count that is
+            not positive. Empty when the policy is complete.
             </summary>
         </member>
         <member name="T:TabularEditor.TOMWrapper.Level">
@@ -7628,6 +7705,157 @@
         <member name="E:TabularEditor.TOMWrapper.CalendarCollection.PropertyChanged">
             <inheritdoc/>
         </member>
+        <member name="T:TabularEditor.TOMWrapper.BasicCompositeWriters">
+            <summary>
+            Writes for the composite fields of the Basic Properties form. Each write is one undo step and goes through the
+            wrapper setters, so cascades and change tracking behave as they do for an edit in the property grid.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.BasicCompositeWriters.SetHomeTable(System.Collections.Generic.IReadOnlyCollection{TabularEditor.TOMWrapper.Measure},TabularEditor.TOMWrapper.Table,TabularEditor.TOMWrapper.IInsertOptions,System.String)">
+            <summary>Moves measures to another table and keeps their wrapper objects, as a drag-drop in the TOM Explorer does.</summary>
+            <exception cref="T:System.InvalidOperationException">The measures cannot move to <paramref name="table"/>.</exception>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.BasicCompositeWriters.SetKeyColumn(TabularEditor.TOMWrapper.Table,TabularEditor.TOMWrapper.Column,System.String)">
+            <summary>
+            Makes <paramref name="column"/> the only key column of its table. Null clears the key. The other columns are
+            cleared through their wrappers first, so that undo restores them.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.BasicCompositeWriters.GetStorageMode(TabularEditor.TOMWrapper.Table)">
+            <summary>The mode shared by every partition of the table, or null when the partitions differ or there are none.</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.BasicCompositeWriters.SetStorageMode(System.Collections.Generic.IReadOnlyCollection{TabularEditor.TOMWrapper.Table},TabularEditor.TOMWrapper.ModeType,System.String)">
+            <summary>Sets the mode of every partition of the tables.</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.BasicCompositeWriters.SetCardinality(System.Collections.Generic.IReadOnlyCollection{TabularEditor.TOMWrapper.SingleColumnRelationship},TabularEditor.TOMWrapper.RelationshipEndCardinality,TabularEditor.TOMWrapper.RelationshipEndCardinality,System.String)">
+            <summary>Sets both ends of the cardinality of the relationships.</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.BasicCompositeWriters.GetLevels(TabularEditor.TOMWrapper.Hierarchy)">
+            <summary>The levels of a hierarchy, top level first.</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.BasicCompositeWriters.MoveLevel(TabularEditor.TOMWrapper.Level,System.Int32,System.String)">
+            <summary>Moves a level to <paramref name="index"/> in <see cref="M:TabularEditor.TOMWrapper.BasicCompositeWriters.GetLevels(TabularEditor.TOMWrapper.Hierarchy)"/>, shifting the levels in between.</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.BasicCompositeWriters.AddLevel(TabularEditor.TOMWrapper.Hierarchy,TabularEditor.TOMWrapper.Column,System.String)">
+            <summary>Adds a column as the lowest level of a hierarchy.</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.BasicCompositeWriters.Remove(TabularEditor.TOMWrapper.TabularNamedObject,System.String)">
+            <summary>Deletes a row of an ordered list: a level or a calculation item.</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.BasicCompositeWriters.Rename(TabularEditor.TOMWrapper.TabularNamedObject,System.String,System.String)">
+            <summary>Renames a row of an ordered list: a level or a calculation item.</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.BasicCompositeWriters.GetCalculationItems(TabularEditor.TOMWrapper.CalculationGroupTable)">
+            <summary>The calculation items of a group in the order the engine applies them; items without an ordinal keep the model's order.</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.BasicCompositeWriters.MoveCalculationItem(TabularEditor.TOMWrapper.CalculationItem,System.Int32,System.String)">
+            <summary>Moves a calculation item to <paramref name="index"/> in <see cref="M:TabularEditor.TOMWrapper.BasicCompositeWriters.GetCalculationItems(TabularEditor.TOMWrapper.CalculationGroupTable)"/>, numbering the items from 0.</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.BasicCompositeWriters.AddCalculationItem(TabularEditor.TOMWrapper.CalculationGroupTable,System.String)">
+            <summary>Adds a calculation item as the last of its group.</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.BasicCompositeWriters.GetCalculationGroupsByPrecedence(TabularEditor.TOMWrapper.Model)">
+            <summary>The calculation groups of a model by precedence: the group applied first, the highest precedence, first.</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.BasicCompositeWriters.MoveCalculationGroup(TabularEditor.TOMWrapper.CalculationGroupTable,System.Int32,System.String)">
+            <summary>
+            Moves a calculation group to <paramref name="index"/> in <see cref="M:TabularEditor.TOMWrapper.BasicCompositeWriters.GetCalculationGroupsByPrecedence(TabularEditor.TOMWrapper.Model)"/>. The groups
+            keep the precedence values the model has, reassigned in the new order, so a group outside the move keeps its value.
+            Values that repeat are replaced by a count down to 0, since a repeated value gives the groups no order.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.BasicCompositeWriters.Batch(TabularEditor.TOMWrapper.TabularModelHandler,System.String,System.Action)">
+            <summary>Runs <paramref name="write"/> as one undo step; a write that throws part way changes nothing.</summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.BasicFieldKind">
+            <summary>
+            How the Basic Properties form edits a <see cref="T:TabularEditor.TOMWrapper.BasicField"/>. <see cref="F:TabularEditor.TOMWrapper.BasicFieldKind.Property"/> edits the property of
+            the same name on the selected object; every other kind is a composite field with its own editor.
+            </summary>
+        </member>
+        <member name="F:TabularEditor.TOMWrapper.BasicFieldKind.PermissionTable">
+            <summary>The table a table permission filters, read-only.</summary>
+        </member>
+        <member name="F:TabularEditor.TOMWrapper.BasicFieldKind.OpenPerspectiveEditor">
+            <summary>A button that opens the Perspective Editor on the selected perspective.</summary>
+        </member>
+        <member name="F:TabularEditor.TOMWrapper.BasicFieldKind.OpenTranslationEditor">
+            <summary>A button that opens the Metadata Translation Editor on the selected culture.</summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.BasicWrite">
+            <summary>A property that a composite <see cref="T:TabularEditor.TOMWrapper.BasicField"/> writes on an object other than the selected one.</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.BasicWrite.#ctor(System.Type,System.String)">
+            <summary>A property that a composite <see cref="T:TabularEditor.TOMWrapper.BasicField"/> writes on an object other than the selected one.</summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.BasicField">
+            <param name="Name">The property name for <see cref="F:TabularEditor.TOMWrapper.BasicFieldKind.Property"/>, otherwise the kind's name.</param>
+            <param name="Kind">How the form edits the field.</param>
+            <param name="MultiSelect">Whether the form shows the field when several objects are selected.</param>
+            <param name="Writes">
+            Properties a composite field writes, on the selected object or on others. They count as Basic on those objects.
+            </param>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.BasicField.#ctor(System.String,TabularEditor.TOMWrapper.BasicFieldKind,System.Boolean,System.Collections.Generic.IReadOnlyList{TabularEditor.TOMWrapper.BasicWrite})">
+            <param name="Name">The property name for <see cref="F:TabularEditor.TOMWrapper.BasicFieldKind.Property"/>, otherwise the kind's name.</param>
+            <param name="Kind">How the form edits the field.</param>
+            <param name="MultiSelect">Whether the form shows the field when several objects are selected.</param>
+            <param name="Writes">
+            Properties a composite field writes, on the selected object or on others. They count as Basic on those objects.
+            </param>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.BasicField.Name">
+            <summary>The property name for <see cref="F:TabularEditor.TOMWrapper.BasicFieldKind.Property"/>, otherwise the kind's name.</summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.BasicField.Kind">
+            <summary>How the form edits the field.</summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.BasicField.MultiSelect">
+            <summary>Whether the form shows the field when several objects are selected.</summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.BasicField.Writes">
+            <summary>
+            Properties a composite field writes, on the selected object or on others. They count as Basic on those objects.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.BasicField.ShownWhenSet">
+            <summary>
+            The property of the selected object that must hold a value for the form to show the field, such as the server of a
+            Power Query data source, which shows only the address fields its kind of source uses. A field cleared since the
+            model was saved stays, so it does not vanish while it is edited. Null: always shown.
+            </summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.BasicPropertySet">
+            <summary>
+            The Basic set: the fields the Basic Properties form shows for each object type, in display order.
+            This is the one place to add or remove a Basic property. The set also decides which properties count as Basic
+            for <see cref="M:TabularEditor.TOMWrapper.BasicPropertySet.IsBasicProperty(System.Object,System.String)"/>, which a later edition gate uses to limit edits by scripts and the CLI.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.BasicPropertySet.GetFields(System.Type)">
+            <summary>
+            The Basic fields for an object type, in display order. The most derived registered type wins, so a
+            calculated column gets the column fields. Empty when the type has no Basic fields.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.BasicPropertySet.IsBasicProperty(System.Object,System.String)">
+            <summary>
+            Whether a property of an object is Basic: a field on the object's own form, a property a composite field
+            writes, or an expression edited in the Expression Editor.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.BasicPropertySet.CountAdvancedValues(TabularEditor.TOMWrapper.TabularObject)">
+            <summary>
+            The number of non-Basic properties on an object that hold a value: a non-empty string, a set reference,
+            an indexer or annotation collection with an entry, or a value type that differs from a new TOM object.
+            Values the tools set themselves (lineage tags, inferred flags, the Power BI data source version, annotations
+            written by Power BI Desktop or Tabular Editor), synonyms, child object collections and read-only properties do
+            not count.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.BasicPropertySet.GetAdvancedValueProperties(TabularEditor.TOMWrapper.TabularObject)">
+            <summary>The names of the properties <see cref="M:TabularEditor.TOMWrapper.BasicPropertySet.CountAdvancedValues(TabularEditor.TOMWrapper.TabularObject)"/> counts.</summary>
+        </member>
         <member name="P:TabularEditor.TOMWrapper.CalculatedTable.Expression">
             <summary>
             The Expression of this Calculated Table.
@@ -7728,14 +7956,44 @@
             <param name="expression"></param>
             <returns></returns>
         </member>
+        <member name="P:TabularEditor.TOMWrapper.Database.HasLocalChanges">
+            <summary>
+            True when a property that is saved through <c>TOM.Database.Update()</c> differs from its value at load time
+            or at the last <see cref="M:TabularEditor.TOMWrapper.Database.MarkAsSaved"/>.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Database.MarkAsSaved">
+            <summary>
+            Takes the current property values as the baseline for <see cref="P:TabularEditor.TOMWrapper.Database.HasLocalChanges"/>. Call it when the
+            values are known to match the server.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Database.CompatibilityLevel">
+            <summary>
+            The compatibility level of the database. Assigning a level that is too low for an object in
+            the model throws TOM's <see cref="T:Microsoft.AnalysisServices.Tabular.CompatibilityViolationException"/> naming that object, and
+            leaves the level, the undo stack and the change notifications untouched.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Database.CompatibilityMode">
+            <summary>
+            The compatibility mode of the database. Assigning a mode that does not support an object in
+            the model throws TOM's <see cref="T:Microsoft.AnalysisServices.Tabular.CompatibilityViolationException"/> naming that object, and
+            leaves the mode, the undo stack and the change notifications untouched.
+            </summary>
+        </member>
         <member name="M:TabularEditor.TOMWrapper.Database.ExecuteReader(System.String)">
             <summary>
-            Executes the specified DAX query against the connected database and returns an AmoDataReader object that enumerates the result
+            Executes the specified DAX query against the connected database and returns an AmoDataReader object that enumerates the result.
+            Internal (not part of the customer script surface): scripts must go through ScriptHost.ExecuteReader,
+            which carries the agent-script-mode permission gate.
             </summary>
         </member>
         <member name="M:TabularEditor.TOMWrapper.Database.ExecuteCommand(System.String,System.Boolean)">
             <summary>
             Executes the specified TMSL script against the connected instance of Analysis Services.
+            Internal (not part of the customer script surface): scripts must go through ScriptHost.ExecuteCommand,
+            which is unavailable in agent script mode.
             </summary>
         </member>
         <member name="M:TabularEditor.TOMWrapper.Database.OnPropertyChanging(System.String,System.Object,System.Boolean@,System.Boolean@)">
@@ -7756,6 +8014,160 @@
         <member name="M:TabularEditor.TOMWrapper.QueryableObjectExtension.EvaluateDax(TabularEditor.TOMWrapper.IQueryableObject,System.String)">
             <summary>
             Evaluates the specified DAX expression against the connected database and returns a data table or scalar value containing the result
+            </summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.ServerCommandException">
+            <summary>
+            The error the Analysis Services server returned for a TMSL or XMLA command. The message is the server's text,
+            which can quote data values.
+            </summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.DaxReference">
+            <summary>
+            The result of parsing a DAX-style object reference such as <c>'Sales'[Amount]</c>,
+            <c>[Total Sales]</c> or <c>'Date'</c>. Names are returned <em>unescaped</em>, that is,
+            with doubled quotes and doubled closing brackets reduced to single characters.
+            </summary>
+            <param name="TableName">
+            The (unescaped) table name, or <c>null</c> when the reference did not specify a table
+            (as in <c>[Total Sales]</c>). For a bare reference such as <c>Sales</c> the whole
+            reference is returned here.
+            </param>
+            <param name="ObjectName">
+            The (unescaped) name of the object inside the table - a measure, column or hierarchy -
+            or <c>null</c> when the reference only named a table.
+            </param>
+            <param name="IsQuotedTable">
+            True when the table part of the reference was enclosed in single quotes.
+            </param>
+            <param name="IsBracketedObject">
+            True when the reference contained a bracketed object part.
+            </param>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.DaxReference.#ctor(System.String,System.String,System.Boolean,System.Boolean)">
+            <summary>
+            The result of parsing a DAX-style object reference such as <c>'Sales'[Amount]</c>,
+            <c>[Total Sales]</c> or <c>'Date'</c>. Names are returned <em>unescaped</em>, that is,
+            with doubled quotes and doubled closing brackets reduced to single characters.
+            </summary>
+            <param name="TableName">
+            The (unescaped) table name, or <c>null</c> when the reference did not specify a table
+            (as in <c>[Total Sales]</c>). For a bare reference such as <c>Sales</c> the whole
+            reference is returned here.
+            </param>
+            <param name="ObjectName">
+            The (unescaped) name of the object inside the table - a measure, column or hierarchy -
+            or <c>null</c> when the reference only named a table.
+            </param>
+            <param name="IsQuotedTable">
+            True when the table part of the reference was enclosed in single quotes.
+            </param>
+            <param name="IsBracketedObject">
+            True when the reference contained a bracketed object part.
+            </param>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.DaxReference.TableName">
+            <summary>
+            The (unescaped) table name, or <c>null</c> when the reference did not specify a table
+            (as in <c>[Total Sales]</c>). For a bare reference such as <c>Sales</c> the whole
+            reference is returned here.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.DaxReference.ObjectName">
+            <summary>
+            The (unescaped) name of the object inside the table - a measure, column or hierarchy -
+            or <c>null</c> when the reference only named a table.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.DaxReference.IsQuotedTable">
+            <summary>
+            True when the table part of the reference was enclosed in single quotes.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.DaxReference.IsBracketedObject">
+            <summary>
+            True when the reference contained a bracketed object part.
+            </summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.DaxReferenceParser">
+            <summary>
+            Parses and builds DAX-style object references, taking care of the escaping rules that
+            DAX uses for identifiers: inside single quotes an apostrophe is doubled, and inside
+            square brackets a closing bracket is doubled.
+            </summary>
+            <remarks>
+            Use this class whenever an object reference has to be read from (or written to) a string:
+            <c>[A]]]</c> refers to a measure named <c>A]</c>, not to a measure named <c>A</c>.
+            For objects that implement <see cref="T:TabularEditor.TOMWrapper.IDaxObject"/>, prefer the
+            <see cref="P:TabularEditor.TOMWrapper.IDaxObject.DaxObjectName"/> and <see cref="P:TabularEditor.TOMWrapper.IDaxObject.DaxObjectFullName"/>
+            properties over calling <see cref="M:TabularEditor.TOMWrapper.DaxReferenceParser.EscapeObjectName(System.String)"/> directly.
+            </remarks>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.DaxReferenceParser.EscapeTableName(System.String)">
+            <summary>
+            Wraps a table name in single quotes, doubling any apostrophe it contains, so that the
+            result is a valid DAX table reference. For example, <c>O'Brien</c> becomes
+            <c>'O''Brien'</c>.
+            </summary>
+            <param name="name">The table name to escape.</param>
+            <returns>A quoted, escaped DAX table reference.</returns>
+            <exception cref="T:System.ArgumentNullException"><paramref name="name"/> is <c>null</c>.</exception>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.DaxReferenceParser.EscapeObjectName(System.String)">
+            <summary>
+            Wraps an object name in square brackets, doubling any closing bracket it contains, so
+            that the result is a valid DAX object reference. For example, <c>A]</c> becomes
+            <c>[A]]]</c>.
+            </summary>
+            <param name="name">The object name to escape.</param>
+            <returns>A bracketed, escaped DAX object reference.</returns>
+            <exception cref="T:System.ArgumentNullException"><paramref name="name"/> is <c>null</c>.</exception>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.DaxReferenceParser.EscapeFullName(System.String,System.String)">
+            <summary>
+            Builds a fully qualified DAX reference from a table name and an object name, escaping
+            both. For example, <c>("O'Brien", "A]")</c> becomes <c>'O''Brien'[A]]]</c>.
+            </summary>
+            <param name="tableName">The table name.</param>
+            <param name="objectName">The name of the object inside the table.</param>
+            <returns>A fully qualified, escaped DAX object reference.</returns>
+            <exception cref="T:System.ArgumentNullException">Either argument is <c>null</c>.</exception>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.DaxReferenceParser.Parse(System.String)">
+            <summary>
+            Parses a DAX-style object reference, unescaping the names it contains.
+            </summary>
+            <param name="reference">
+            The reference to parse. Supported shapes are <c>'Table'[Object]</c>,
+            <c>Table[Object]</c>, <c>[Object]</c>, <c>'Table'</c> and a bare <c>Name</c>.
+            Surrounding white space is ignored.
+            </param>
+            <returns>The parsed reference.</returns>
+            <exception cref="T:System.ArgumentNullException"><paramref name="reference"/> is <c>null</c>.</exception>
+            <exception cref="T:System.FormatException">
+            The reference is empty, contains an unterminated quoted or bracketed identifier, or has
+            trailing characters that are not part of a valid reference.
+            </exception>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.DaxReferenceParser.TryParse(System.String,TabularEditor.TOMWrapper.DaxReference@)">
+            <summary>
+            Attempts to parse a DAX-style object reference, unescaping the names it contains.
+            </summary>
+            <param name="reference">
+            The reference to parse. Supported shapes are <c>'Table'[Object]</c>,
+            <c>Table[Object]</c>, <c>[Object]</c>, <c>'Table'</c> and a bare <c>Name</c>.
+            Surrounding white space is ignored.
+            </param>
+            <param name="result">
+            When this method returns <c>true</c>, the parsed reference; otherwise, the default value.
+            </param>
+            <returns>True if the reference is a well-formed DAX object reference.</returns>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.DaxReferenceParser.TryReadDelimited(System.String,System.Int32@,System.Char,System.String@,System.String@)">
+            <summary>
+            Reads a delimited identifier starting at <paramref name="pos"/>, unescaping doubled
+            terminators. A run of terminators of even length is that many halved literal
+            characters; a run of odd length ends the identifier.
             </summary>
         </member>
         <member name="T:TabularEditor.TOMWrapper.DeploymentMetadata">
@@ -7846,6 +8258,14 @@
             display folders are translatable).
             </summary>
         </member>
+        <member name="M:TabularEditor.TOMWrapper.FolderCache.AddObject(TabularEditor.TOMWrapper.ITabularObjectContainer,TabularEditor.TOMWrapper.IFolderObject)">
+            <summary>
+            Adds the specified object to the cache of the specified container, creating a folder for every
+            display folder named by the object in the current <see cref="P:TabularEditor.TOMWrapper.FolderCache.Culture"/>. This is the only place
+            that knows how a DisplayFolder string maps to folders, so that a full rebuild and an incremental
+            insert (see <c>TabularTree.OnNodesInserted</c>) cannot disagree on where an object belongs.
+            </summary>
+        </member>
         <member name="M:TabularEditor.TOMWrapper.GroupingColumnCollection.Add(TabularEditor.TOMWrapper.Column)">
             <summary>
             Adds the specified column as a related column
@@ -7869,6 +8289,9 @@
             column, across all roles in the model. This is in contrast to the RoleOLSIndexer, 
             which browses the permissions across all tables for one specific role.
             </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.PerspectiveIndexer.HomeTable">
+            <summary>The table whose TOM perspective table holds this object's membership.</summary>
         </member>
         <member name="M:TabularEditor.TOMWrapper.PerspectiveIndexer.None">
             <summary>
@@ -8128,6 +8551,174 @@
             Gets the refresh bookmark of the refresh policy for this partition
             </summary>
         </member>
+        <member name="T:TabularEditor.TOMWrapper.RelationshipNameFormatter">
+             <summary>
+             Builds the display name of a relationship — <c>'Sales'[ProductKey] ∞←1 'Product'[ProductKey]</c>
+             — from its endpoints and cardinalities.
+            
+             TOM relationships carry a machine name (a GUID in Power BI models), so any surface that has to
+             *show* a relationship builds this string instead. Extracted from
+             <see cref="M:TabularEditor.TOMWrapper.SingleColumnRelationship.UpdateName"/> so that a caller holding serialized metadata
+             rather than a live wrapper can produce the identical string.
+            
+             <para>
+             <b>Currently the only caller is <see cref="M:TabularEditor.TOMWrapper.SingleColumnRelationship.UpdateName"/> itself.</b>
+             It was extracted for the CLI's <c>te diff</c> mapper, which needed the display name to build a
+             relationship's canonical path from BIM; PR 4227 (ADO 6635) then made a relationship's canonical
+             path its GUID instead, so that caller is gone. Left in place because the display name is still
+             the only human-readable identity a relationship has, and the change-output contract may yet
+             need it (see ADO 6837) — but if it does not, this extraction has no second consumer and can be
+             folded back.
+             </para>
+             </summary>
+        </member>
+        <member name="F:TabularEditor.TOMWrapper.RelationshipNameFormatter.MissingEndpoint">
+            <summary>Placeholder for an endpoint whose column is missing or removed.</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.RelationshipNameFormatter.Format(System.String,System.String,System.String,System.String,TabularEditor.TOMWrapper.RelationshipEndCardinality,TabularEditor.TOMWrapper.RelationshipEndCardinality,TabularEditor.TOMWrapper.CrossFilteringBehavior)">
+            <summary>
+            Format a relationship name from resolved endpoint names. Pass null for either name of an
+            endpoint that cannot be resolved; that whole endpoint renders as
+            <see cref="F:TabularEditor.TOMWrapper.RelationshipNameFormatter.MissingEndpoint"/>.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.RelationshipNameFormatter.Endpoint(System.String,System.String)">
+            <summary>One endpoint: <c>'Table'[Column]</c>, or <see cref="F:TabularEditor.TOMWrapper.RelationshipNameFormatter.MissingEndpoint"/>.</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.RelationshipNameFormatter.Arrow(TabularEditor.TOMWrapper.RelationshipEndCardinality,TabularEditor.TOMWrapper.RelationshipEndCardinality,TabularEditor.TOMWrapper.CrossFilteringBehavior)">
+            <summary>The cardinality/direction glyph between the two endpoints, e.g. <c>∞←1</c>.</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.RelationshipNameFormatter.CardinalitySymbol(TabularEditor.TOMWrapper.RelationshipEndCardinality)">
+            <summary><c>∞</c> for many, <c>1</c> for one, <c>0</c> for unspecified.</summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.RevertExtensions">
+            <summary>
+            Reverting unsaved changes from code (C# scripts, macros): the same operations the TOM Explorer's
+            and the Properties pane's <b>Revert</b> perform. A revert is a forward, undoable edit that puts
+            objects back to the state they had when the model was last saved (or loaded).
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.RevertExtensions.get_HasUnsavedChanges(TabularEditor.TOMWrapper.ITabularObject)">
+            <inheritdoc cref="P:TabularEditor.TOMWrapper.RevertExtensions.&lt;G&gt;$15482946B788E4841E31F5DAE2CAA919.HasUnsavedChanges"/>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.RevertExtensions.Revert(TabularEditor.TOMWrapper.ITabularObject)">
+            <inheritdoc cref="M:TabularEditor.TOMWrapper.RevertExtensions.&lt;G&gt;$15482946B788E4841E31F5DAE2CAA919.Revert"/>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.RevertExtensions.Revert(TabularEditor.TOMWrapper.ITabularObject,System.String)">
+            <inheritdoc cref="M:TabularEditor.TOMWrapper.RevertExtensions.&lt;G&gt;$15482946B788E4841E31F5DAE2CAA919.Revert(System.String)"/>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.RevertExtensions.Revert(System.Collections.Generic.IEnumerable{TabularEditor.TOMWrapper.ITabularObject})">
+            <inheritdoc cref="M:TabularEditor.TOMWrapper.RevertExtensions.&lt;G&gt;$F6848CE08049D5CD695D53533C1FBC14.Revert"/>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.RevertExtensions.Revert(System.Collections.Generic.IEnumerable{TabularEditor.TOMWrapper.ITabularObject},System.String)">
+            <inheritdoc cref="M:TabularEditor.TOMWrapper.RevertExtensions.&lt;G&gt;$F6848CE08049D5CD695D53533C1FBC14.Revert(System.String)"/>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.RevertExtensions.&lt;G&gt;$15482946B788E4841E31F5DAE2CAA919.HasUnsavedChanges">
+            <summary>
+            Whether this object, or anything beneath it, differs from the last saved state of the
+            model. For the model itself this is "does the model have unsaved changes".
+            <c>Model.Database</c> reports its own properties only, not the model's.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.RevertExtensions.&lt;G&gt;$15482946B788E4841E31F5DAE2CAA919.Revert">
+            <summary>
+            Puts this object, and everything beneath it, back to the last saved state as one undoable
+            step: edited properties return to their saved values, objects added since the save are
+            removed, objects deleted since the save come back. Objects elsewhere keep their changes.
+            A no-op for an object without unsaved changes. Throws when something could not be put
+            back - for instance a deleted object whose name a new object now holds - listing what
+            failed; the rest of the revert stands.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.RevertExtensions.&lt;G&gt;$15482946B788E4841E31F5DAE2CAA919.Revert(System.String)">
+            <summary>
+            Reverts one property to its saved value, as the Properties pane's <b>Revert</b> does;
+            <paramref name="propertyName"/> is the property's name (e.g. <c>"Expression"</c>) or an
+            indexed entry (<c>"Annotations[Foo]"</c>). A no-op when the property is unchanged or
+            cannot be edited.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.RevertExtensions.&lt;G&gt;$F6848CE08049D5CD695D53533C1FBC14.Revert">
+            <summary>
+            Reverts each object, as <c>Revert()</c> on a single object does, as one undoable step.
+            Entries from a model other than the first object's (or the first Database's, when there
+            is no object) are not reverted and are listed in the exception. Null entries, and entries
+            that are neither a model object nor a Database, are ignored.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.RevertExtensions.&lt;G&gt;$F6848CE08049D5CD695D53533C1FBC14.Revert(System.String)">
+            <summary>
+            Reverts one property on each object, as <c>Revert(propertyName)</c> on a single object
+            does, as one undoable step. Objects where the property is unchanged are skipped, and so
+            are entries from a model other than the first object's (or the first Database's, when
+            there is no object), silently. Null entries, and entries that are neither a model object
+            nor a Database, are ignored.
+            </summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.Serialization.LongPathReport">
+            <summary>Files a folder save wrote whose full path is <see cref="F:TabularEditor.TOMWrapper.Serialization.LongPathCheck.MaxPath"/> characters or more.</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Serialization.LongPathReport.#ctor(System.Int32,System.String)">
+            <summary>Files a folder save wrote whose full path is <see cref="F:TabularEditor.TOMWrapper.Serialization.LongPathCheck.MaxPath"/> characters or more.</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Serialization.LongPathReport.ToWarning(System.Func{System.String,System.String})">
+            <param name="displayPath">Shortens <see cref="P:TabularEditor.TOMWrapper.Serialization.LongPathReport.Longest"/> for a host that cannot show all of it; the warning
+            states its full length either way. Null shows the full path.</param>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.Serialization.LongPathCheck">
+            <summary>
+            Finds files a folder save wrote beyond the Win32 MAX_PATH limit. .NET reads and writes them, but on Windows Power BI
+            Desktop (which checks the length itself), git without core.longpaths and Windows PowerShell 5.1 cannot open them.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Serialization.LongPathCheck.Find(System.String,System.Collections.Generic.IEnumerable{System.String})">
+            <summary>
+            Checks the paths a save wrote below <paramref name="folder"/>, which the serializer reports, so that the check
+            costs no file system access.
+            </summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.Serialization.MetadataJson">
+            <summary>
+            Indented JSON for model metadata on disk and in model content, pinned to CRLF on every
+            platform to match the Windows-authored corpus and Power BI Desktop. Deliberately the opposite
+            of <c>TeJsonSettings</c> (CLI output, pinned LF) - do not unify them; both pin the newline
+            explicitly instead of asking the platform.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Serialization.MetadataJson.ToIndentedString(Newtonsoft.Json.Linq.JToken)">
+            <summary>
+            <see cref="M:Newtonsoft.Json.Linq.JToken.ToString(Newtonsoft.Json.Formatting,Newtonsoft.Json.JsonConverter[])"/> (indented), but always CRLF.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Serialization.MetadataJson.SerializeIndented(System.Object)">
+            <summary>
+            <see cref="M:Newtonsoft.Json.JsonConvert.SerializeObject(System.Object,Newtonsoft.Json.Formatting)"/> (indented), but always CRLF.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Serialization.SaveResult.LongPaths">
+            <summary>
+            Set by a folder save that wrote paths too long for Windows tools. Not a warning yet: the host decides whether
+            the user needs to hear about it again (see <see cref="M:TabularEditor.TOMWrapper.Serialization.SaveResult.WithLongPathWarning(System.Func{System.String,System.String})"/>).
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Serialization.SaveResult.WithLongPathWarning(System.Func{System.String,System.String})">
+            <summary>This result with <see cref="P:TabularEditor.TOMWrapper.Serialization.SaveResult.LongPaths"/> added to <see cref="P:TabularEditor.TOMWrapper.Serialization.SaveResult.Warnings"/>, if there are any.</summary>
+            <param name="displayPath">See <see cref="M:TabularEditor.TOMWrapper.Serialization.LongPathReport.ToWarning(System.Func{System.String,System.String})"/>.</param>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Serialization.SerializeOptions.TmdlApplySerializationDepth">
+            <summary>
+            The user's opt-in to <see cref="T:TabularEditor.TOMWrapper.Serialization.TmdlObjectSplitter"/>: a TMDL save splits objects into documents of their own only when this is set.
+            The levels alone cannot say so, because earlier versions wrote every level into a TMDL folder's annotation
+            by default.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Serialization.SerializeOptions.TmdlSplitLevels">
+            <summary>
+            The subset of <see cref="P:TabularEditor.TOMWrapper.Serialization.SerializeOptions.AllLevels"/> a TMDL save acts on (<see cref="T:TabularEditor.TOMWrapper.Serialization.TmdlObjectSplitter"/>). The standard TMDL
+            writer already gives every table, role, perspective and culture a document of its own, and calculation items
+            stay in their table's document, because TMDL orders them by the order its documents are read in.
+            </summary>
+        </member>
         <member name="M:TabularEditor.TOMWrapper.Serialization.SerializeOptionTags.GetTagsLocalizedName(System.String)">
             <summary>
             Gets the localized name of a tag using resource strings.
@@ -8181,6 +8772,34 @@
             <param name="arrayProperty"></param>
             <returns></returns>
         </member>
+        <member name="M:TabularEditor.TOMWrapper.Serialization.SplitModelSerializer.OrderPaths(System.Collections.Generic.IEnumerable{System.String})">
+            <summary>
+            Orders paths ordinally, so load order depends neither on filesystem enumeration order nor on the host culture.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Serialization.SplitModelSerializer.SelectExistingName(System.String,System.Collections.Generic.IEnumerable{System.String})">
+            <summary>
+            Picks the existing name a write should adopt: exact match, else the ordinal-smallest
+            case-insensitive variant, else null (write new). Emulates NTFS, which keeps the existing
+            entry's casing on overwrite, so a case-only rename never shows as a file rename in git.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Serialization.SplitModelSerializer.DisambiguateNames(System.Collections.Generic.IReadOnlyList{System.String},System.Boolean,System.Boolean)">
+            <summary>
+            Computes the on-disk name of each object name: optional index prefix plus Sanitize. Distinct
+            names can still collide, because Sanitize is not injective ("a?" and "a%3f" both yield
+            "a%3f"; "a?" and "A%3f" yield a case-only pair). Only within a colliding group - so existing
+            corpora keep their file names - literal '%' is encoded as "%25", and names that then differ
+            only by case get their uppercase characters percent-encoded (case-insensitive filesystems).
+            </summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.Serialization.SplitModelSerializer.FileWriter.CurrentFileComparer">
+            <summary>
+            Directory part matches case-insensitively (folder casing noise never marks a written file
+            unused); file name matches exactly, so stale case-variants fall out as unused. Both sides
+            NFC-normalized for macOS (see <see cref="M:TabularEditor.TOMWrapper.Serialization.SplitModelSerializer.Nfc(System.String)"/>).
+            </summary>
+        </member>
         <member name="M:TabularEditor.TOMWrapper.Serialization.SplitModelSerializer.FileWriter.SaveToFolder(TabularEditor.TOMWrapper.Model,System.String,TabularEditor.TOMWrapper.Serialization.SerializeOptions,System.Collections.Generic.Dictionary{System.String,TabularEditor.TOMWrapper.Serialization.DataSourceProperties})">
             <summary>
             Saves the model to the specified folder using the specified serialize options.
@@ -8190,6 +8809,145 @@
             <summary>
             Writes textual data to a file, but only if the file does not already contain the exact same text.
             Automatically creates a directory for the file, if it doesn't already exist.
+            </summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.Serialization.TmdlObjectFileCasing">
+            <summary>
+            Aligns the letter case of an existing TMDL folder's per-object files and folders with the names
+            the TMDL writer is about to use, so that a save cannot destroy an object whose file differs from
+            its name only by case.
+            </summary>
+            <remarks>
+            <para>
+            The writer regenerates each object as <c>&lt;folder&gt;/&lt;Name&gt;.tmdl</c> and then deletes
+            every pre-existing file it did not rewrite, comparing full paths case-sensitively. On a
+            case-insensitive file system <c>tables/sales.tmdl</c> and the <c>tables/Sales.tmdl</c> it has just
+            written are the same file, so the stale-file pass deletes the object it wrote a moment earlier and
+            the save still reports success. A recased folder (<c>Tables/</c>) fails the same way for every
+            object inside it.
+            </para>
+            <para>
+            A mismatch is ordinary: renaming an object leaves its file under the name it was created with.
+            </para>
+            <para>
+            The folder list and the name escaping mirror the writer's own (AMO 19.114.12,
+            <c>SerializationStrategy.DefaultSerializationStrategy</c>): four folders hold one file per object,
+            and everything else is a single file whose name does not come from an object. Reserved path
+            characters and a leading whitespace are percent-encoded. Should a later AMO change either rule, a
+            name this class fails to predict is simply not renamed and that object is exposed to the loss
+            again; the escaping round-trip test in TOMWrapperTest is the canary for that.
+            </para>
+            <para>
+            An entry whose casing already matches is left alone. That also makes this safe on a
+            case-sensitive file system: there <c>sales.tmdl</c> and <c>Sales.tmdl</c> are two files, the
+            writer's comparison is already correct, and renaming onto an existing entry would throw.
+            </para>
+            </remarks>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Serialization.TmdlObjectFileCasing.PerObjectDocumentPaths(Microsoft.AnalysisServices.Tabular.Model,System.String)">
+            <summary>
+            The per-object documents (one per table, role, perspective and culture) the writer produces for
+            <paramref name="model"/> below <paramref name="tmdlPath"/>.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Serialization.TmdlObjectFileCasing.RenameToCanonicalCasing(System.String[],System.String,System.Action{System.String,System.String})">
+            <summary>
+            Renames the entry among <paramref name="existing"/> whose name matches <paramref name="wanted"/>
+            case-insensitively but not exactly. Returns <paramref name="wanted"/> if an entry is now present
+            under that exact name, or null if there is none.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Serialization.TmdlObjectFileCasing.FileName(System.String)">
+            <summary>
+            The file name the TMDL writer produces for an object name, extension included.
+            </summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.Serialization.TmdlObjectSplitter">
+            <summary>
+            Rewrites the documents produced by <see cref="M:Microsoft.AnalysisServices.Tabular.TmdlSerializer.SerializeDatabaseToFolder(Microsoft.AnalysisServices.Tabular.Database,System.String,Microsoft.AnalysisServices.Tabular.Serialization.MetadataSerializationOptions)"/>
+            so that the objects selected via <see cref="P:TabularEditor.TOMWrapper.Serialization.SerializeOptions.TmdlSplitLevels"/> tags get documents of their own,
+            making diffs point at the object that changed.
+            </summary>
+            <remarks>
+            A rewrite pass over the standard writer's output, not a serializer of our own: TMDL lets an object be declared in
+            any document, so the standard folder reader merges every document back into one model and loading needs no
+            special handling. A table child's document is a qualified <c>ref table &lt;name&gt;</c> fragment; a model-level
+            object's document is the object itself.
+            <para>
+            The reader merges documents in the order the file system lists them, unsorted (on Linux that is not file name
+            order), and derives a calculation item's ordinal from that merge order, ignoring any <c>ordinal</c> property.
+            Calculation items are therefore never split. Model-level order is pinned with the same <c>ref</c> lines in
+            <c>model.tmdl</c> the standard writer uses for tables; TMDL accepts no <c>ref</c> line inside a table, so split
+            table children come back in file system order.
+            </para>
+            </remarks>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.Serialization.TmdlObjectSplitter.TableCategory">
+            <summary>One kind of table child that can get documents of its own.</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Serialization.TmdlObjectSplitter.TableCategory.#ctor(System.String,System.String[],System.Func{Microsoft.AnalysisServices.Tabular.Table,System.Collections.Generic.IEnumerable{Microsoft.AnalysisServices.Tabular.NamedMetadataObject}},System.Action{Microsoft.AnalysisServices.Tabular.Table})">
+            <summary>One kind of table child that can get documents of its own.</summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.Serialization.TmdlObjectSplitter.ModelCategory">
+            <summary>
+            One kind of model-level object the standard writer puts in a single root document named <see cref="P:TabularEditor.TOMWrapper.Serialization.TmdlObjectSplitter.ModelCategory.Name"/>,
+            which gets a folder of the same name instead.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Serialization.TmdlObjectSplitter.ModelCategory.#ctor(System.String,System.String,System.String,System.Func{Microsoft.AnalysisServices.Tabular.Model,System.Collections.Generic.IEnumerable{Microsoft.AnalysisServices.Tabular.NamedMetadataObject}})">
+            <summary>
+            One kind of model-level object the standard writer puts in a single root document named <see cref="P:TabularEditor.TOMWrapper.Serialization.TmdlObjectSplitter.ModelCategory.Name"/>,
+            which gets a folder of the same name instead.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Serialization.TmdlObjectSplitter.Levels">
+            <summary>The serialization levels <see cref="M:TabularEditor.TOMWrapper.Serialization.TmdlObjectSplitter.Split(Microsoft.AnalysisServices.Tabular.Model,System.String,Microsoft.AnalysisServices.Tabular.Serialization.MetadataSerializationOptions,TabularEditor.TOMWrapper.Serialization.TmdlSerializeOptions,System.Collections.Immutable.IImmutableSet{System.String},System.Collections.Generic.ISet{System.String})"/> acts on.</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Serialization.TmdlObjectSplitter.StandardDocuments(Microsoft.AnalysisServices.Tabular.Model,System.String)">
+            <summary>
+            The documents <see cref="M:Microsoft.AnalysisServices.Tabular.TmdlSerializer.SerializeDatabaseToFolder(Microsoft.AnalysisServices.Tabular.Database,System.String,Microsoft.AnalysisServices.Tabular.Serialization.MetadataSerializationOptions)"/>
+            writes for <paramref name="model"/> below <paramref name="tmdlPath"/>, predicted from the model because the writer
+            does not report them, and listing the folder after a save costs a directory read per folder.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Serialization.TmdlObjectSplitter.Split(Microsoft.AnalysisServices.Tabular.Model,System.String,Microsoft.AnalysisServices.Tabular.Serialization.MetadataSerializationOptions,TabularEditor.TOMWrapper.Serialization.TmdlSerializeOptions,System.Collections.Immutable.IImmutableSet{System.String},System.Collections.Generic.ISet{System.String})">
+            <summary>
+            Splits the documents below <paramref name="tmdlPath"/> according to the <see cref="P:TabularEditor.TOMWrapper.Serialization.SerializeOptions.TmdlSplitLevels"/>
+            tags present in <paramref name="levels"/>. Must be called immediately after
+            <see cref="M:Microsoft.AnalysisServices.Tabular.TmdlSerializer.SerializeDatabaseToFolder(Microsoft.AnalysisServices.Tabular.Database,System.String,Microsoft.AnalysisServices.Tabular.Serialization.MetadataSerializationOptions)"/>
+            on the same folder, with the same model and the same options. A level set without any of those tags is a no-op.
+            <paramref name="documents"/> holds the documents in the folder (from <see cref="M:TabularEditor.TOMWrapper.Serialization.TmdlObjectSplitter.StandardDocuments(Microsoft.AnalysisServices.Tabular.Model,System.String)"/>) and is kept
+            up to date with the documents this writes and deletes.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Serialization.TmdlObjectSplitter.ApplyCasing(System.String,Microsoft.AnalysisServices.Tabular.Tmdl.TmdlCasingStyle)">
+            <summary>Mirrors the writer's keyword casing (<c>TmdlTextWriter</c>, AMO 19.117); <c>ref</c> itself stays lower case.</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Serialization.TmdlObjectSplitter.EscapeName(System.String)">
+            <summary>Mirrors TOM's TMDL name escaping (<c>ObjectName.EscapeName</c>, AMO 19.117).</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Serialization.TmdlObjectSplitter.HasPerObjectDocuments(System.String)">
+            <summary>
+            True when <paramref name="tmdlPath"/> holds per-object documents written by <see cref="M:TabularEditor.TOMWrapper.Serialization.TmdlObjectSplitter.Split(Microsoft.AnalysisServices.Tabular.Model,System.String,Microsoft.AnalysisServices.Tabular.Serialization.MetadataSerializationOptions,TabularEditor.TOMWrapper.Serialization.TmdlSerializeOptions,System.Collections.Immutable.IImmutableSet{System.String},System.Collections.Generic.ISet{System.String})"/>. Reads the
+            disk rather than the annotation: the annotation can be edited or dropped, the files are what a save replaces.
+            An unreadable folder counts as not split: this only decides whether to warn, and the save reports its own errors.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Serialization.TmdlObjectSplitter.CreateShellHost(Microsoft.AnalysisServices.Tabular.Model,System.Collections.Generic.IReadOnlyList{TabularEditor.TOMWrapper.Serialization.TmdlObjectSplitter.TableCategory})">
+            <summary>
+            A clone of the whole model, with the split collections removed from every table, whose tables are what
+            the shell documents serialize from. Copies rather than <c>WithoutChildrenMetadata</c>, which would also
+            discard annotations, extended properties, the refresh policy and the calculation group's own properties.
+            The clone must be complete: inline children hold by-object references outside their table (a partition's
+            dataSource or expressionSource, a column's variations or alternateOf), and the serializer silently drops
+            the line of any reference the host cannot resolve. Whatever is inline in one shell is inline in all of
+            them, so within the pruned clone those references stay resolvable.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Serialization.TmdlObjectSplitter.WriteObjects(System.String,System.Collections.Generic.IEnumerable{Microsoft.AnalysisServices.Tabular.NamedMetadataObject},Microsoft.AnalysisServices.Tabular.Serialization.MetadataSerializationOptions,System.Text.Encoding,System.Collections.Generic.ISet{System.String})">
+            <summary>
+            One qualified document per object. Qualified by its parent, a table child is a <c>ref table</c> fragment and a
+            model-level object is the object itself, the model being implicit.
             </summary>
         </member>
         <member name="P:TabularEditor.TOMWrapper.Serialization.TmdlSerializeOptions.SpacesIndentation">
@@ -8362,6 +9120,22 @@
             <param name="insertOptions"></param>
             <param name="questionCallback"></param>
         </member>
+        <member name="T:TabularEditor.TOMWrapper.TabularCommonActions.CarriedAcrossMove">
+            <summary>
+            The perspective memberships and translations that the delete inside <see cref="M:TabularEditor.TOMWrapper.TabularCommonActions.MoveObject(TabularEditor.TOMWrapper.IFolderObject,TabularEditor.TOMWrapper.Table,System.Boolean,TabularEditor.TOMWrapper.IInsertOptions)"/> clears and the
+            re-add must restore. Held in memory, not in annotations on the object: the delete's undo snapshot would
+            capture such annotations, and Undo or Redo of the move would put them back on the object (#7962).
+            A null <c>Perspectives</c> means the object inherits the destination table's membership instead.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.TabularCommonActions.CarriedAcrossMove.#ctor(System.String[],System.Collections.Generic.Dictionary{System.String,System.String},System.Collections.Generic.Dictionary{System.String,System.String},System.Collections.Generic.Dictionary{System.String,System.String})">
+            <summary>
+            The perspective memberships and translations that the delete inside <see cref="M:TabularEditor.TOMWrapper.TabularCommonActions.MoveObject(TabularEditor.TOMWrapper.IFolderObject,TabularEditor.TOMWrapper.Table,System.Boolean,TabularEditor.TOMWrapper.IInsertOptions)"/> clears and the
+            re-add must restore. Held in memory, not in annotations on the object: the delete's undo snapshot would
+            capture such annotations, and Undo or Redo of the move would put them back on the object (#7962).
+            A null <c>Perspectives</c> means the object inherits the destination table's membership instead.
+            </summary>
+        </member>
         <member name="M:TabularEditor.TOMWrapper.TabularCultureHelper.ImportCulture(Newtonsoft.Json.Linq.JObject,TabularEditor.TOMWrapper.Model,System.Boolean,System.Boolean)">
             <summary>
             Method returns 'false' if an error was encountered and <paramref name="haltOnError"/> is set to true.
@@ -8371,6 +9145,13 @@
         <member name="T:TabularEditor.TOMWrapper.TabularModelHandler">
             <summary>
             
+            </summary>
+        </member>
+        <member name="F:TabularEditor.TOMWrapper.TabularModelHandler.SingletonChildLock">
+            <summary>
+            Serializes the WrapperLookup writes made when a singleton child getter (<c>Column.AlternateOf</c>,
+            <c>Measure.KPI</c>, <c>Table.RefreshPolicy</c>, <c>Partition.DataCoverageDefinition</c>) misses. One lock for
+            all of them, because they write the same dictionary.
             </summary>
         </member>
         <member name="F:TabularEditor.TOMWrapper.TabularModelHandler._semanticChanges">
@@ -8384,6 +9165,13 @@
             Creates a new blank Tabular Model
             </summary>
         </member>
+        <member name="M:TabularEditor.TOMWrapper.TabularModelHandler.#ctor(System.Int32,TabularEditor.TOMWrapper.TabularModelHandlerSettings,System.Boolean,System.String)">
+            <summary>
+            Creates a new, unsaved model. <paramref name="name"/> becomes the database name and id and the
+            model name alike, so a saved scaffold carries one name; null keeps the "SemanticModel" placeholder.
+            The name is set before the undo manager exists: naming the model is part of creating it, not an edit.
+            </summary>
+        </member>
         <member name="M:TabularEditor.TOMWrapper.TabularModelHandler.#ctor(System.String,System.String,TabularEditor.TOMWrapper.TabularModelHandlerSettings)">
             <summary>
             Connects to an instance of Analysis Services Tabular (SQL Server 2016+, Azure AS or Power BI) and
@@ -8392,6 +9180,37 @@
             <param name="serverNameOrConnectionString">Server name or connection string of the Analysis Services instance</param>
             <param name="databaseName">Name or ID of the database to load</param>
             <param name="settings">A <see cref="T:TabularEditor.TOMWrapper.TabularModelHandlerSettings"/> instance to initiate the <see cref="T:TabularEditor.TOMWrapper.TabularModelHandler"/> with</param>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.TabularModelHandler.SynchronizerThreadId">
+            <summary>
+            The managed thread id that <see cref="P:TabularEditor.TOMWrapper.TabularModelHandler.Synchronizer"/> was assigned on, or 0 when no synchronizer is set.
+            Read on every property write, so it is a plain field rather than anything that has to be computed.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.TabularModelHandler.AsyncSynchronizer">
+            <summary>
+            Like <see cref="P:TabularEditor.TOMWrapper.TabularModelHandler.Synchronizer"/>, but always defers - it must never run the action inline, even when
+            called on the synchronization thread. <see cref="P:TabularEditor.TOMWrapper.TabularModelHandler.Synchronizer"/> cannot be used to break re-entrancy:
+            its implementation runs the action inline when no marshalling is required, so an analyzer-driven change
+            triggered from the UI thread (the property grid committing an edit, say) would still deliver its
+            notification in the middle of the UI operation that caused it. Null outside the desktop application,
+            in which case notifications are raised inline and synchronously, exactly as they always were.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.TabularModelHandler.IsDisposed">
+            <summary>
+            True once <see cref="M:TabularEditor.TOMWrapper.TabularModelHandler.Dispose"/> has run. Checked by deferred notifications, which can land after the
+            model they belong to was closed.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.TabularModelHandler.DeferPropertyChangedNotifications">
+            <summary>
+            True while this thread is applying a change computed by the semantic analyzer. Property writes made
+            inside that scope post their <c>INotifyPropertyChanged.PropertyChanged</c> notification instead of
+            raising it inline - see <see cref="M:TabularEditor.TOMWrapper.TabularModelHandler.SemanticAnalysisChange(System.Action)"/> for why. Thread-static because the scope
+            belongs to the thread doing the applying: a write made on another thread at the same time is not part of
+            the analyzer's change and must not be deferred with it.
+            </summary>
         </member>
         <member name="M:TabularEditor.TOMWrapper.TabularModelHandler.NewServerSession(TabularEditor.TOMWrapper.ImpersonationSettings)">
             <summary>
@@ -8431,6 +9250,51 @@
             <param name="rollback"></param>
             <returns></returns>
         </member>
+        <member name="M:TabularEditor.TOMWrapper.TabularModelHandler.RefreshSemanticEngineFeatures">
+            <summary>
+            Derives the semantic engine features the model-wide analysis runs with from the model itself - its
+            compatibility level and mode, or the version of the server it is loaded from - subject to the
+            overrides in <see cref="P:TabularEditor.TOMWrapper.TabularModelHandler.Settings"/>.
+            </summary>
+            <remarks>
+            Every one of these can change after the model is loaded, because the compatibility level can, so this
+            must be called again whenever it does - not only when the handler's settings change. Leaving them at
+            the values derived at load time makes the analysis judge the model by the version it used to target, and
+            the Messages view and the TOM Explorer's warning icons, which read this analysis, keep reporting against
+            the old one. Each DAX editor holds its own copy (<c>SemanticEngineFeaturesExtension.AssignFromModel</c>),
+            which it re-derives when <see cref="E:TabularEditor.TOMWrapper.TabularModelHandler.CompatibilityLevelChanged"/> is raised.
+            </remarks>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.TabularModelHandler.OnAnalysisCleared(TabularEditor.TOMWrapper.IDaxDependantObject)">
+            <summary>
+            The counterpart of a completed reanalysis, for an expression whose analysis was dropped instead of redone.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.TabularModelHandler.SemanticAnalysisChange(System.Action)">
+            <summary>
+            Applies a change the semantic analyzer computed (an inferred data type, the columns of a calculated
+            table). The change itself is applied synchronously - <see cref="M:TabularEditor.TOMWrapper.TabularModelHandler.EnsureSemanticAnalysisComplete"/> is
+            relied upon to mean that inferred values are in place when it returns, and <see cref="M:TabularEditor.TOMWrapper.TabularModelHandler.InternalInit"/>
+            builds a <c>TomObjectCache</c> that reads them from the analysis thread - but the resulting
+            <c>PropertyChanged</c> notifications are posted rather than raised inline, because neither thread this
+            runs on can deliver them safely:
+            <list type="bullet">
+            <item>the analyzer raises its change events from the thread pool
+            (<c>SemanticAnalyzer.FullSemanticAnalysisBackground</c>), and a bound WinForms control may only be
+            touched from the thread that owns its handle;</item>
+            <item>on the UI thread this is re-entrant - <c>EndUpdate</c> reaches the analyzer through the cascader,
+            and <c>EndUpdate</c> may itself have been entered from the property grid committing a cell edit, so the
+            notification would arrive in the middle of the grid's own edit-commit.</item>
+            </list>
+            Deferring the write would break both of the guarantees above; deferring the notification breaks neither.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.TabularModelHandler.LogInfo(System.String,System.Exception)">
+            <summary>
+            Logs a handled failure by exception type only. An Analysis Services error message names servers, databases and
+            accounts, which the telemetry sensitive-word dictionary, built from the loaded model, does not cover.
+            </summary>
+        </member>
         <member name="M:TabularEditor.TOMWrapper.TabularModelHandler.GetStorageMode">
             <summary>
             Gets an overall storage mode for the model, based on the storage modes used by the partitions in the model
@@ -8443,6 +9307,39 @@
             Saves the changes to the database. It is the users responsibility to check if changes were made
             to the database since it was loaded to the TOMWrapper. You can use Handler.CheckConflicts() for
             this purpose.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.TabularModelHandler.RemapSingletonChildren">
+            <summary>
+            Re-points the singleton child wrappers (refresh policy, KPI, data coverage definition, AlternateOf) after
+            <c>Database.Refresh</c>, which replaces a child that another session re-created with a new object ID.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.TabularModelHandler.RequestAnalysisForAddedObjects">
+            <summary>
+            Called from EndUpdate, when the objects added during the batch are initialized and the cascader has run:
+            requests a full semantic analysis if any of them has a DAX expression (in any of its DAX properties) that
+            no analysis exists for. That singles out objects that arrived with their DAX (clone, move, undelete): an
+            object created and given its expression within the batch was analyzed by the cascader already, and
+            re-analyzing it here would only throw the dependency graph away underneath whoever reads it next.
+            Objects added outside a batch are picked up by the next EndUpdate.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.TabularModelHandler.OnCompatibilityLevelChanged(System.Int32,System.Int32)">
+            <summary>
+            The compatibility level decides which DAX the model's target engine understands, so the whole set of
+            semantic engine features has to be derived again before the model is re-analysed - not just the two
+            flags that used to be updated here (#7683). Leaving <c>AsVersion</c> and the rest at the values derived
+            when the model was loaded kept every version-gated check reporting against the old compatibility level,
+            in the Messages view and on the TOM Explorer's warning icons. Open DAX editors keep their own copy of the
+            features and re-derive it from <see cref="E:TabularEditor.TOMWrapper.TabularModelHandler.CompatibilityLevelChanged"/> (#8002).
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.TabularModelHandler.CascadeDirectLakeSourceChange(TabularEditor.TOMWrapper.ITabularObject,System.String)">
+            <summary>
+            Whether a calculated column must be user-context-aware depends on its table's partitions and their shared
+            expression (see <c>UserContextColumnRules.RequiresUserContext</c>), so the calculated columns of the affected
+            tables are re-analyzed when those change.
             </summary>
         </member>
         <member name="M:TabularEditor.TOMWrapper.TabularModelHandler.#ctor(System.String,TabularEditor.TOMWrapper.TabularModelHandlerSettings)">
@@ -8458,6 +9355,27 @@
             For certain unit tests, it is useful to prevent the SerializationOptions annotation from being added to the model. In that case, set this to false.
             </summary>
         </member>
+        <member name="M:TabularEditor.TOMWrapper.TabularModelHandler.WritesNoSerializeOptionsAnnotation(TabularEditor.TOMWrapper.SaveFormat,TabularEditor.TOMWrapper.Serialization.SerializeOptions)">
+            <summary>
+            A TMDL save whose output-affecting settings are all defaults writes exactly what another tool would, so the
+            folder is left without the annotation. Anything else - a depth, TMDL formatting, sensitive data, incremental
+            refresh partitions - must travel with the folder, or the next Save would fall back to the defaults. The JSON
+            folder format always records its settings.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.TabularModelHandler.WithdrawsTmdlOptIn(TabularEditor.TOMWrapper.SaveFormat,TabularEditor.TOMWrapper.Serialization.SerializeOptions)">
+            <summary>
+            A TMDL save that writes the standard layout - an edition without per-object files, or no level TMDL can split -
+            also drops the opt-in from the saved annotation. Left behind, it would have the next host that applies the
+            depth re-split the folder, so teammates on different hosts would flip its layout on every save.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.TabularModelHandler.WouldRevertPerObjectLayout(System.String,TabularEditor.TOMWrapper.Serialization.SerializeOptions,System.Boolean,System.Boolean)">
+            <summary>
+            True when a TMDL save with these <see cref="M:TabularEditor.TOMWrapper.TabularModelHandler.Save(System.String,TabularEditor.TOMWrapper.SaveFormat,TabularEditor.TOMWrapper.Serialization.SerializeOptions,System.Boolean,System.Boolean,System.Boolean,System.Boolean,System.Collections.Generic.Dictionary{System.String,TabularEditor.TOMWrapper.Serialization.DataSourceProperties})"/> arguments would write the standard layout over a folder
+            that holds per-object documents, so hosts can warn before the layout is lost.
+            </summary>
+        </member>
         <member name="M:TabularEditor.TOMWrapper.DatabaseHelper.SetID(Microsoft.AnalysisServices.Tabular.Database,System.String)">
             <summary>
             Sets the internal database ID through reflection (used before serializing to file)
@@ -8467,6 +9385,18 @@
             <summary>
             Sets the internal database name through reflection (used before serializing to file)
             </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.TabularModelHandlerExtension.GetConnectionInfo(TabularEditor.TOMWrapper.ITabularModelHandler,System.Boolean)">
+            <summary>
+            Describes the connection behind the loaded model, for the status bar: "database@server", since the
+            database is what the user is actually editing and the server alone does not say which model is open.
+            </summary>
+            <param name="handler">The handler whose connection is being described.</param>
+            <param name="includeServerName">
+            When false, only the database name is returned - for users who have asked not to reveal where their
+            models are hosted. A Power BI Desktop instance is unaffected either way: it is identified by the
+            local host and port it listens on, which name neither a path nor a remote server.
+            </param>
         </member>
         <member name="M:TabularEditor.TOMWrapper.TabularModelHandlerExtension.IsConnected(TabularEditor.TOMWrapper.ITabularModelHandler)">
             <summary>
@@ -8576,6 +9506,13 @@
         <member name="P:TabularEditor.TOMWrapper.TabularModelHandlerSettings.DisallowDirectLake">
             <summary>
             When this is set to true, the TOMWrapper will not allow you to create DirectLake partitions.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.TabularModelHandlerSettings.TmdlSplitObjects">
+            <summary>
+            When enabled, TMDL folder saves split objects into per-object documents according to the serialization
+            levels (<see cref="P:TabularEditor.TOMWrapper.Serialization.SerializeOptions.TmdlSplitLevels"/>), for models whose serialization options
+            opt in to applying the depth. Off by default, so hosts that do not set it never restructure a folder.
             </summary>
         </member>
         <member name="P:TabularEditor.TOMWrapper.TabularModelHandlerSettings.SynchronousSemanticAnalysisAfterRollback">
@@ -8715,6 +9652,20 @@
             The type of this object (Folder, Measure, Table, etc.).
             </summary>
         </member>
+        <member name="M:TabularEditor.TOMWrapper.TabularObject.ResolveSingletonChild``3(``0,``1,``2@,System.Func{``0,``1,``2},System.Boolean)">
+            <summary>
+            Returns the wrapper of a singleton child (AlternateOf, KPI, refresh policy, data coverage definition). Undo of a
+            delete, a move and <c>Database.Refresh</c> give the parent a new TOM child; the wrapper handed out before is then
+            re-pointed at it, so code that holds the wrapper keeps editing the model. A new wrapper is created only when the
+            parent held none, and <paramref name="heldWrapper"/> is cleared when the TOM child is gone.
+            </summary>
+            <remarks>
+            The eager paths (CustomReinit, SaveDB) pass <paramref name="logMiss"/> false. A getter miss is a path neither
+            covers, so it is logged with the child type and the kind of thread. The lock serializes misses from background
+            readers (Best Practice Analyzer, AI tools) against each other only; a miss is not safe against a concurrent
+            WrapperLookup write from the UI thread. The hit path takes no lock.
+            </remarks>
+        </member>
         <member name="M:TabularEditor.TOMWrapper.TabularObject.ResolveMissingReferences(TabularEditor.TOMWrapper.ITabularObjectCollection,System.String)">
             <summary>
             Gives implementations a chance to resolve missing references after deserializing from JSON, but before adding the object to the collection.
@@ -8730,6 +9681,27 @@
             <param name="oldValue"></param>
             <param name="newValue"></param>
         </member>
+        <member name="M:TabularEditor.TOMWrapper.TabularObject.PostPropertyChanged(System.String)">
+            <summary>
+            Posts the <see cref="E:TabularEditor.TOMWrapper.TabularObject.PropertyChanged"/> notification for a property the semantic analyzer computed,
+            instead of raising it inline. See <c>TabularModelHandler.SemanticAnalysisChange</c> for why neither the
+            analysis thread nor the UI thread can deliver it at the point the value is written.
+            </summary>
+        </member>
+        <member name="F:TabularEditor.TOMWrapper.TabularObject.CrossThreadPropertyChangedToken">
+            <summary>
+            The fixed token that a cross-thread <see cref="E:System.ComponentModel.INotifyPropertyChanged.PropertyChanged"/> delivery is
+            reported under. Deliberately greppable and stable: it is the telemetry signature the residual rate of
+            these deliveries is measured by.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.TabularObject.ReportCrossThreadPropertyChanged(System.String)">
+            <summary>
+            Reports a <see cref="E:System.ComponentModel.INotifyPropertyChanged.PropertyChanged"/> delivery made from a thread other than the
+            one owning <see cref="P:TabularEditor.TOMWrapper.TabularModelHandler.Synchronizer"/>. Kept out of <see cref="M:TabularEditor.TOMWrapper.TabularObject.OnPropertyChanged(System.String,System.Object,System.Object)"/> so
+            the check on the (very hot) property-write path stays an int comparison and a null check.
+            </summary>
+        </member>
         <member name="M:TabularEditor.TOMWrapper.TabularObject.OnPropertyChanging(System.String,System.Object,System.Boolean@,System.Boolean@)">
             <summary>
             Called before a property is changed on an object. Derived classes can control how the change is handled.
@@ -8744,6 +9716,9 @@
             <summary>
             Derived members should override this method to instantiate child objects
             </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.ITabularObjectCollection.ContainsName(System.String)">
+            <summary>Whether a member with this name exists. Always false for collections of unnamed objects.</summary>
         </member>
         <member name="T:TabularEditor.TOMWrapper.TabularObjectCollection`1">
             <summary>
@@ -8841,9 +9816,718 @@
             </summary>
             <param name="minimumCompatibilityLevel"></param>
         </member>
+        <member name="T:TabularEditor.TOMWrapper.Undo.DatabaseProperty">
+            <summary>
+            How a <see cref="T:TabularEditor.TOMWrapper.Database"/> property edit is spelled in the change records.
+            <para>
+            The Database is not a <see cref="T:TabularEditor.TOMWrapper.TabularObject"/> and has no node of its own in the TOM
+            Explorer, so its edits are projected onto its <see cref="T:TabularEditor.TOMWrapper.Model"/> under a prefixed
+            property key (<c>Database.Description</c>). The prefix keeps them apart from the Model's own
+            properties of the same name - without it a Database rename would land in the same per-property
+            set as the Model's <c>Name</c> and read as a move of the model itself.
+            </para>
+            <para>
+            Dotted rather than bracketed on purpose: <see cref="M:TabularEditor.TOMWrapper.Undo.TabularPropertyAccessor.TryParseKey(System.String,System.String@,System.String@)"/>
+            reads <c>Database[Name]</c> as a write through a string indexer. The prefix always stays
+            outside an index - <c>Database.Name[x]</c>, never <c>Database[x].Name</c>.
+            </para>
+            </summary>
+        </member>
+        <member name="F:TabularEditor.TOMWrapper.Undo.DatabaseProperty.OwnerPropertyName">
+            <summary>
+            The Model property the Database hangs off. Also the bare key the Model's own collapsed
+            <b>Database</b> property-grid row lights up from.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.DatabaseProperty.Key(System.String)">
+            <summary>The key a Database property is recorded under on the Model.</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.DatabaseProperty.TryGetName(System.String,System.String@)">
+            <summary>
+            True when <paramref name="propertyKey"/> is a Database property recorded on the Model, in
+            which case <paramref name="propertyName"/> is the property's own name.
+            </summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.Undo.DerivedStateAttribute">
+            <summary>
+            Marks a wrapper property that holds in-memory state derived by semantic analysis (a measure's
+            inferred data type) rather than metadata the user edits and the model persists.
+            <para>
+            Such properties still go through the normal setter so that undo/redo restores what the user
+            saw, but their records are excluded from the change projection
+            (<see cref="M:TabularEditor.TOMWrapper.Undo.UndoManager.GetChangesSince(System.Int32)"/> and friends): they never make the model differ
+            from disk, and the analyzer does not necessarily revert them when the expression that caused
+            them is reverted, so counting them would leave an object flagged as changed after every one of
+            its real changes has been undone or reset.
+            </para>
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.DerivedStateAttribute.IsDerived(System.Reflection.PropertyInfo)">
+            <summary>Whether <paramref name="property"/> carries the attribute; memoized, this runs once per projected record.</summary>
+        </member>
         <member name="P:TabularEditor.TOMWrapper.Undo.IUndoAction.Consequent">
             <summary>
             Indicates that this action was the automatic consequence of some other action initiated by the user
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.UndoActionExtensions.GetSummarySafe(TabularEditor.TOMWrapper.Undo.IUndoAction)">
+            <summary>GetSummary(), falling back to ActionName for actions that do not implement it.</summary>
+        </member>
+        <member name="F:TabularEditor.TOMWrapper.Undo.ModelChangeKind.Other">
+            <summary>An undoable action with no property/object projection (e.g. reordering).</summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.Undo.ModelChangeRecord">
+            <summary>
+            One recorded model change, produced by <see cref="M:TabularEditor.TOMWrapper.Undo.UndoManager.GetChangesSince(System.Int32)"/> in
+            chronological order. A read-only projection of the undo stack for change-summary
+            consumers (diff output, pending-changes views); carries no undo capability and does
+            not affect the stack.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Undo.ModelChangeRecord.Consequent">
+            <summary>
+            True for a change the model made on the user's behalf as a side effect of another operation -
+            a deletion clearing the object's perspective memberships and translations, or the references
+            other objects held to it. A restore puts these back; the object the user acted on is found by
+            the non-consequent record next to them.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Undo.ModelChangeRecord.Object">
+            <summary>
+            The affected wrapper object. May be null when the action's target cannot be resolved
+            (e.g. a property change on an object that a later action in the same batch removed).
+            For <see cref="F:TabularEditor.TOMWrapper.Undo.ModelChangeKind.Removed"/>, the wrapper is detached but still carries
+            its property values.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Undo.ModelChangeRecord.Property">
+            <summary>Property name for <see cref="F:TabularEditor.TOMWrapper.Undo.ModelChangeKind.PropertyChanged"/>; indexed form (<c>Annotations[name]</c>) for indexer changes.</summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Undo.ModelChangeRecord.Description">
+            <summary>Human-readable fallback, primarily for <see cref="F:TabularEditor.TOMWrapper.Undo.ModelChangeKind.Other"/>.</summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Undo.ModelChangeRecord.Snapshot">
+            <summary>
+            For <see cref="F:TabularEditor.TOMWrapper.Undo.ModelChangeKind.Added"/>/<see cref="F:TabularEditor.TOMWrapper.Undo.ModelChangeKind.Removed"/>, the object's
+            state as the undo stack recorded it, which is what a restore puts back. Null for other kinds.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Undo.ModelChangeRecord.Collection">
+            <summary>
+            For <see cref="F:TabularEditor.TOMWrapper.Undo.ModelChangeKind.Added"/>/<see cref="F:TabularEditor.TOMWrapper.Undo.ModelChangeKind.Removed"/>, the collection
+            the object was added to or removed from. A removed object's own path is lossy once its TOM
+            parent is null, so consumers that need to place it must capture the collection here rather
+            than recompute it later. Null for other kinds.
+            </summary>
+        </member>
+        <member name="F:TabularEditor.TOMWrapper.Undo.NetChangeKind.Modified">
+            <summary>One or more properties differ from the checkpoint value.</summary>
+        </member>
+        <member name="F:TabularEditor.TOMWrapper.Undo.NetChangeKind.Moved">
+            <summary>As <see cref="F:TabularEditor.TOMWrapper.Undo.NetChangeKind.Modified"/>, but <c>Name</c> is among the changed properties, so the object's path moved.</summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.Undo.NetPropertyChange">
+            <summary>
+            One property whose value differs between the start and the end of the observed window,
+            with the values kept in their original CLR types (no stringification).
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Undo.NetPropertyChange.Property">
+            <summary>
+            Plain property name, or the indexed form (<c>Annotations[name]</c>,
+            <c>ExtendedProperties[name]</c>) exactly as <see cref="P:TabularEditor.TOMWrapper.Undo.ModelChangeRecord.Property"/> emits it.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Undo.NetPropertyChange.Before">
+            <summary>Value at the start of the window (the first <c>OldValue</c> seen for this property).</summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Undo.NetPropertyChange.After">
+            <summary>Value at the end of the window (the last <c>NewValue</c> seen for this property).</summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.Undo.NetChange">
+            <summary>
+            The net effect of everything that happened to one object within an observed window of the
+            undo stack, produced by <see cref="T:TabularEditor.TOMWrapper.Undo.NetChangeAggregator"/>. Values stay typed; consumers that
+            need display strings stringify at their own edge using <see cref="M:TabularEditor.TOMWrapper.Undo.NetChangeValue.ToInvariantString(System.Object)"/>.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Undo.NetChange.Object">
+            <summary>
+            The affected wrapper. For <see cref="F:TabularEditor.TOMWrapper.Undo.NetChangeKind.Deleted"/> the wrapper is detached from
+            TOM but still readable.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Undo.NetChange.Properties">
+            <summary>
+            Net property changes in first-touched order. Typically empty for
+            <see cref="F:TabularEditor.TOMWrapper.Undo.NetChangeKind.Created"/> and <see cref="F:TabularEditor.TOMWrapper.Undo.NetChangeKind.Deleted"/>, where the
+            whole object rather than individual properties is the change.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Undo.NetChange.SourceCollection">
+            <summary>
+            For <see cref="F:TabularEditor.TOMWrapper.Undo.NetChangeKind.Deleted"/> (and <see cref="F:TabularEditor.TOMWrapper.Undo.NetChangeKind.Created"/>), the
+            collection the object was removed from / added to. Needed to place a deleted object:
+            once detached, its own path is lossy. Null for composition children and for objects whose
+            lifecycle was not observed in this window.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Undo.NetChange.Snapshot">
+            <summary>
+            For <see cref="F:TabularEditor.TOMWrapper.Undo.NetChangeKind.Deleted"/>, the object's state as recorded when it left
+            <see cref="P:TabularEditor.TOMWrapper.Undo.NetChange.SourceCollection"/>: what a restore puts back. Null for other kinds and for
+            composition children, whose lifecycle is a property of their owner.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Undo.NetChange.CompositionParent">
+            <summary>
+            Set when this object is an owned sub-object (e.g. a table's <c>RefreshPolicy</c>) whose
+            creation or deletion was observed as an assignment of <see cref="P:TabularEditor.TOMWrapper.Undo.NetChange.CompositionParentProperty"/>
+            on <see cref="P:TabularEditor.TOMWrapper.Undo.NetChange.CompositionParent"/>.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Undo.NetChange.CompositionParentProperty">
+            <summary>The parent property this object hangs off. See <see cref="P:TabularEditor.TOMWrapper.Undo.NetChange.CompositionParent"/>.</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChange.FindProperty(System.String)">
+            <summary>
+            The net change for one property key (a plain name, or the indexed form), or null when this
+            object's property did not net-change. A linear scan: an object rarely carries more than a
+            handful of changed properties, and the per-object lookup is already indexed by
+            <see cref="M:TabularEditor.TOMWrapper.Undo.NetChangeSet.For(TabularEditor.TOMWrapper.TabularObject)"/>.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeValue.ToInvariantString(System.Object)">
+            <summary>
+            The equality policy for net-change suppression, single-sourced so that every consumer
+            agrees on what "did it really change" means: two values are equal when their invariant
+            string renderings match ordinally, with null distinct from every string.
+            <para>
+            It is deliberately a *string* comparison rather than typed equality: the CLI's diff output
+            is pinned byte-for-byte against this, and the UI's change indicators must clear on exactly
+            the same edits the CLI reports as no-ops.
+            </para>
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeValue.AreEqual(System.Object,System.Object,System.Func{TabularEditor.TOMWrapper.TabularObject,TabularEditor.TOMWrapper.ITabularObjectCollection})">
+            <summary>
+            <paramref name="homeOf"/> says where a wrapper hangs: its collection while attached and, for
+            a wrapper detached inside the observed window, the collection it was removed from. Defaults
+            to the live collection alone, which leaves every detached wrapper unplaceable.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeValue.DenoteTheSameObject(TabularEditor.TOMWrapper.TabularObject,TabularEditor.TOMWrapper.TabularObject,System.Func{TabularEditor.TOMWrapper.TabularObject,TabularEditor.TOMWrapper.ITabularObjectCollection})">
+            <summary>
+            Two distinct wrappers stand for the same object in serialized metadata when they carry the
+            same name at the same place in the model - which is all a reference-valued property
+            (<c>SortByColumn</c>, <c>Level.Column</c>) persists. That is the case when an object is
+            deleted and recreated under its old name: the referrer's metadata is unchanged even though
+            it now points at a new wrapper. A detached wrapper keeps its name but not its parent, so
+            placement goes through <paramref name="homeOf"/>; a wrapper it cannot place counts as a
+            different object, which reports the change rather than hiding it.
+            </summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.Undo.NetChangeAggregator">
+            <summary>
+            Collapses a chronological run of <see cref="T:TabularEditor.TOMWrapper.Undo.ModelChangeRecord"/>s into one typed
+            <see cref="T:TabularEditor.TOMWrapper.Undo.NetChange"/> per affected object: per property, the first Before and the last After,
+            with net-unchanged properties and objects created-then-deleted inside the window dropped.
+            Objects come out in first-touched order.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeAggregator.DropRecreatedCalculatedTableColumns(System.Collections.Generic.List{TabularEditor.TOMWrapper.Undo.NetChange})">
+            <summary>
+            A calculated table's columns are rebuilt from scratch whenever its expression changes, so an
+            expression edited back to where it started leaves the original column reported as deleted and
+            its namesake replacement as created. Neither is something the user can act on - only the
+            expression they come from - so for these columns the name, not the wrapper, is the identity
+            that counts, and a name present at both ends of the window is no change at all.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeAggregator.IsPlacedCalculatedTableColumn(TabularEditor.TOMWrapper.Undo.NetChange,System.String@)">
+            <summary>
+            True when the change is a calculated table column whose collection is known. The TOM name is
+            the one that survives detachment, unlike the wrapper's <c>Name</c>.
+            </summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.Undo.NetChangeAggregator.ObjectHomes">
+            <summary>
+            Where each wrapper hangs, for <see cref="M:TabularEditor.TOMWrapper.Undo.NetChangeValue.AreEqual(System.Object,System.Object,System.Func{TabularEditor.TOMWrapper.TabularObject,TabularEditor.TOMWrapper.ITabularObjectCollection})"/>: a live wrapper knows its
+            own collection, but one detached inside the window has lost its TOM parent, and only its
+            removal record still says which collection it left. Needed to tell whether a reference that
+            went from a deleted object to a recreated namesake really changed.
+            </summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.Undo.NetChangeAggregator.CompositionClassification">
+            <summary>
+            Identifies owned sub-objects (a <see cref="T:TabularEditor.TOMWrapper.TabularObject"/> that is not a
+            <see cref="T:TabularEditor.TOMWrapper.TabularNamedObject"/>, e.g. a table's refresh policy) whose lifetime the undo
+            stack records as a single property assignment on the owner.
+            </summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.Undo.NetChangeAggregator.CompositionClassification.Owner">
+            <summary>The owning object and the property the child hangs off.</summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.Undo.NetChangeRevert">
+            <summary>
+            Reverts a single property to the value it had at the last checkpoint (the last save), using the
+            typed <c>Before</c> the net-change core already carries.
+            <para>
+            A revert is a *forward* edit, not an undo: it is pushed through the wrapper's normal setter, so
+            cascades (a calculated table's columns, a data-type change) and <c>Name</c> auto-fixup run
+            exactly as they did for the edit being reversed, and the net-change collapse cancels the two
+            against each other so the change indicator clears with no special casing. Never bypass the
+            setter here.
+            </para>
+            <para>
+            Scope is deliberately narrow: properties of objects that exist both at the checkpoint and now
+            (<see cref="F:TabularEditor.TOMWrapper.Undo.NetChangeKind.Modified"/>/<see cref="F:TabularEditor.TOMWrapper.Undo.NetChangeKind.Moved"/>). Creating or deleting a named object is a whole-object
+            operation and not covered; an owned sub-object's attach/detach is, through its parent's property.
+            </para>
+            </summary>
+            <summary>
+            Object-level revert: puts an object, and everything beneath it, back to the state it had at the
+            last checkpoint (the last save). Like the per-property revert this is a forward, undoable edit,
+            and every step goes through the same machinery the original change did:
+            <list type="bullet">
+            <item>a deleted object is restored through <see cref="M:TabularEditor.TOMWrapper.Undo.ObjectSnapshot.Restore"/> - the write
+            Ctrl+Z performs - so the wrapper the change index and the selection hold stays the same
+            instance;</item>
+            <item>an object created since the save is deleted through <see cref="M:TabularEditor.TOMWrapper.TabularNamedObject.Delete"/>;</item>
+            <item>edited properties are reverted through their setters: renames interleaved with the
+            restores, newest change first, everything else after them, so that a restored object's own
+            pre-deletion edits are put back too.</item>
+            </list>
+            Restoring is selective: an object that was cascade-deleted along with the one being restored
+            (a relationship on a deleted column) stays deleted unless it is itself beneath the reverted
+            object. Ctrl+Z remains the way to take back everything at once.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.CanRevertProperty(TabularEditor.TOMWrapper.ITabularObject,System.String)">
+            <summary>
+            Whether <paramref name="propertyKey"/> on <paramref name="obj"/> differs from its checkpoint
+            value and can be written back. <paramref name="propertyKey"/> is a plain property name or
+            the indexed form (<c>Annotations[Foo]</c>), as <see cref="P:TabularEditor.TOMWrapper.Undo.ModelChangeRecord.Property"/>
+            emits it.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.RevertProperty(TabularEditor.TOMWrapper.ITabularObject,System.String)">
+            <summary>
+            Reverts <paramref name="propertyKey"/> on <paramref name="obj"/> to its checkpoint value.
+            A no-op when the property is not revertible, so callers need not re-check.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.RevertProperties(System.Collections.Generic.IEnumerable{TabularEditor.TOMWrapper.ITabularObject},System.String)">
+            <summary>
+            Reverts <paramref name="propertyKey"/> on every object in <paramref name="objects"/> that
+            carries a change for it, as one undoable step. Objects where the property is unchanged, not
+            editable, or absent are skipped silently - that is the multi-selection case, where only some
+            of the selected objects were edited. The model is that of the first object entry, or of the
+            first Database when there is none; entries from any other model are skipped the same way,
+            since a property revert has no failure list to report them in.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.CanRevertAllProperties(TabularEditor.TOMWrapper.TabularObject)">
+            <summary>
+            Whether <paramref name="obj"/> itself has any property that can be reverted. This is what a
+            grid row standing for a whole owned sub-object (a measure's KPI, a table's refresh policy)
+            asks: the row has no single property, so Revert means "revert everything on that object".
+            Creation or deletion of the sub-object is a whole-object operation and is not covered here.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.RevertAllProperties(System.Collections.Generic.IEnumerable{TabularEditor.TOMWrapper.TabularObject},System.String)">
+            <summary>
+            Reverts every changed property on each of <paramref name="objects"/>, as one undoable step
+            named after <paramref name="displayName"/> (the grid row's caption).
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.ModelHandlerOf(System.Collections.Generic.IReadOnlyList{TabularEditor.TOMWrapper.ITabularObject})">
+            <summary>
+            The model a multi-object operation works on: that of the first object entry, or of the first
+            Database when there is none. Null when no entry belongs to a model.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.ApplyReverts(TabularEditor.TOMWrapper.TabularModelHandler,System.Collections.Generic.List{TabularEditor.TOMWrapper.Undo.NetChangeRevert.PendingRevert})">
+            <summary>Applies <paramref name="pending"/> inside a batch the caller has already opened.</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.RevertRestoredChildren(TabularEditor.TOMWrapper.TabularModelHandler,System.Collections.Generic.List{TabularEditor.TOMWrapper.Undo.NetChangeRevert.PendingRevert},System.Collections.Generic.List{TabularEditor.TOMWrapper.Undo.RevertFailure})">
+            <summary>
+            Second pass for owned sub-objects that <paramref name="pending"/> just re-attached: now that
+            their undo records resolve again, revert whatever was edited on them before they were
+            removed. Projected afresh rather than from the cached set, which is frozen while the batch
+            is open. With <paramref name="failures"/> given, a rejected write is reported there instead
+            of thrown.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.PropertyReverts(TabularEditor.TOMWrapper.TabularObject,TabularEditor.TOMWrapper.Undo.NetChange,System.Collections.Generic.List{TabularEditor.TOMWrapper.Undo.RevertFailure},System.Boolean)">
+            <summary>
+            Every revertible property <paramref name="netChange"/> carries for <paramref name="obj"/>, or
+            null. A reference whose saved target is no longer in the model (a sort-by column cleared
+            because that column was deleted) cannot be written back - the setter would look the target up
+            by name and find nothing, or worse, something else - so it is left out; with
+            <paramref name="failures"/> given it is reported there.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.ResolveTarget(TabularEditor.TOMWrapper.TabularObject,System.String)">
+            <summary>
+            Where a change recorded on <paramref name="obj"/> under <paramref name="propertyName"/> is
+            written back, or null when nothing can take it. Normally the recording object itself; for a
+            <c>Database.</c>-prefixed key the Model's <see cref="T:TabularEditor.TOMWrapper.Database"/>, which holds no change
+            record of its own because it is not a <see cref="T:TabularEditor.TOMWrapper.TabularObject"/> - see
+            <see cref="T:TabularEditor.TOMWrapper.Undo.DatabaseProperty"/>. Governance is checked against whatever is actually written,
+            never against the object the change happens to be recorded on: a revert must not do what an
+            ordinary edit could not.
+            </summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.Undo.NetChangeRevert.PropertyTarget">
+            <summary>The instance a revert writes to, the property on it, and that property's own name.</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.PropertyTarget.#ctor(System.Object,System.Reflection.PropertyInfo,System.String)">
+            <summary>The instance a revert writes to, the property on it, and that property's own name.</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.Resolve(TabularEditor.TOMWrapper.ITabularObject,System.String)">
+            <summary>
+            The reverts <paramref name="propertyKey"/> stands for on <paramref name="obj"/>: one for a
+            plain or indexed key that net-changed; for the bare name of an indexed collection
+            (<c>Annotations</c>) one per changed key beneath it - a deleted key has no row of its own
+            left to revert from; and for a property holding an owned sub-object (a measure's
+            <c>KPI</c>) whatever the sub-object's whole state needs - see
+            <see cref="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.OwnedSubObjectReverts(TabularEditor.TOMWrapper.TabularObject,System.Reflection.PropertyInfo,System.String,TabularEditor.TOMWrapper.Undo.NetChangeSet)"/>; for the Model's bare <c>Database</c> key, every changed
+            Database property.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.CanRevertDatabase(TabularEditor.TOMWrapper.Database)">
+            <summary>
+            Whether the <see cref="T:TabularEditor.TOMWrapper.Database"/>'s own properties differ from the checkpoint. Its own
+            state, not the Model's: every other object reports the subtree beneath it, and deferring to
+            the Model here would make <c>Model.Database.HasUnsavedChanges</c> true whenever any measure
+            in the model was edited.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.RevertDatabase(TabularEditor.TOMWrapper.Database)">
+            <summary>
+            Reverts every changed property of the <see cref="T:TabularEditor.TOMWrapper.Database"/> - and nothing else on its Model
+            - to the checkpoint state, as one undoable step.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.DatabaseReverts(TabularEditor.TOMWrapper.Database)">
+            <summary>
+            The reverts the Database's own properties need, picked out of the Model's change entry by
+            the instance each one writes to.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.OwnedSubObjectReverts(TabularEditor.TOMWrapper.TabularObject,System.Reflection.PropertyInfo,System.String,TabularEditor.TOMWrapper.Undo.NetChangeSet)">
+            <summary>
+            What a row standing for an owned sub-object reverts. The composition classification records
+            the sub-object's attach/detach on the child and consumes the parent's own record, so the
+            parent's property is looked up through <see cref="M:TabularEditor.TOMWrapper.Undo.NetChangeSet.CompositionChildOf(TabularEditor.TOMWrapper.TabularObject,System.String)"/>:
+            <list type="bullet">
+            <item>removed since the save: re-attach the detached wrapper through the parent's setter -
+            the very write Ctrl+Z performs - then put the wrapper's own properties back too, in case it
+            was edited before it was removed;</item>
+            <item>added since the save: set the parent's property back to nothing;</item>
+            <item>otherwise, if the current sub-object was edited: revert its changed properties.</item>
+            </list>
+            </summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.Undo.NetChangeRevert.PendingRevert">
+            <summary>
+            One resolved revert. Resolving up front means a multi-object revert reads every checkpoint
+            value before the first write, so the writes cannot see a net-change set they have moved.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Undo.NetChangeRevert.PendingRevert.Object">
+            <summary>The object the change is recorded on: the handler, the batch and any failure are its.</summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Undo.NetChangeRevert.PendingRevert.Target">
+            <summary>
+            The instance the value is written to. The same as <see cref="P:TabularEditor.TOMWrapper.Undo.NetChangeRevert.PendingRevert.Object"/> except for a
+            Database property, which is recorded on the Model but written to the Database.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Undo.NetChangeRevert.PendingRevert.RestoredChild">
+            <summary>The owned sub-object this revert re-attaches, whose own edits are reverted afterwards.</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.CanRevertObject(TabularEditor.TOMWrapper.TabularObject)">
+            <summary>
+            Whether <paramref name="obj"/>, or anything beneath it, differs from the checkpoint in a way
+            this class can put back. For the model itself this is "does the model have unsaved changes".
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.CanRevertObjects(System.Collections.Generic.IEnumerable{TabularEditor.TOMWrapper.TabularObject})">
+            <summary>
+            Whether at least one of <paramref name="objects"/> satisfies <see cref="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.CanRevertObject(TabularEditor.TOMWrapper.TabularObject)"/>.
+            The model is that of the first object entry; entries from any other model are ignored.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.RevertObjects(System.Collections.Generic.IEnumerable{TabularEditor.TOMWrapper.ITabularObject})">
+            <summary>
+            Reverts each of <paramref name="objects"/> and everything beneath it to the checkpoint state,
+            as one undoable step. Objects that could not be put back (a restore blocked by a name
+            collision, a created object that may not be deleted) are reported rather than thrown, and do
+            not stop the rest of the revert. A <see cref="T:TabularEditor.TOMWrapper.Database"/> entry reverts its own properties,
+            as <see cref="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.RevertDatabase(TabularEditor.TOMWrapper.Database)"/> does, unless its Model is reverted too.
+            The model is that of the first object entry, or of the first Database when there is none;
+            entries from any other model are ignored and reported.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.CanRestore(TabularEditor.TOMWrapper.TabularObject,System.String@)">
+            <summary>
+            Whether <paramref name="obj"/> is an object deleted in this session that can be put back
+            where it was. When it cannot, <paramref name="reason"/> says why in user-facing terms (null
+            when the object simply is not a restorable deletion).
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.FollowsExpression(TabularEditor.TOMWrapper.TabularObject)">
+            <summary>
+            A calculated table's columns are derived from its expression by semantic analysis, which
+            undoes whatever a restore or a revert does to them on their own: a restored column is taken
+            out again the moment the table is re-analyzed. So they are never restored or deleted by a
+            plan - a Restore rooted at one is refused, and beneath a reverted table they are left to the
+            expression revert, whose cascade produces the saved set of columns.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.RestoreSnapshotFor(TabularEditor.TOMWrapper.TabularObject)">
+            <summary>
+            The snapshot that puts <paramref name="obj"/> back: from the checkpoint-relative set when the
+            object existed at the last save, otherwise from the session's deletions (an object created and
+            deleted since the save nets to nothing against the save, yet its removal is still on the stack).
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.RestoreObjects(System.Collections.Generic.IEnumerable{TabularEditor.TOMWrapper.TabularObject})">
+            <summary>
+            Puts each of <paramref name="objects"/> (deleted in this session) back where it was, exactly
+            as it was the moment before it was deleted, as one undoable step. Edits made before the
+            deletion stay: deleting and editing are separate changes, and a restored object that still
+            differs from the save shows as changed and can be reverted like any other.
+            The model is that of the first object entry; entries from any other model are ignored and
+            reported.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.RestoreAndRevertNames(TabularEditor.TOMWrapper.TabularModelHandler,TabularEditor.TOMWrapper.Undo.NetChangeRevert.RevertPlan,System.Collections.Generic.List{TabularEditor.TOMWrapper.Undo.RevertFailure})">
+            <summary>
+            The restores and the <c>Name</c> reverts, applied newest change first, the way Ctrl+Z would
+            order them. Both depend on names holding at the moment they run: a snapshot names what its
+            object refers to (a relationship's table and columns, a level's column) as they were called
+            when it was deleted, so a rename made after the deletion has to be taken back before the
+            restore and one made before it after; and the name a restore or a rename brings back is
+            often held by an object whose own, later rename frees it once taken back. A restored object's
+            pre-deletion renames only resolve once it is back, so the remaining steps are re-planned after
+            every step. When two objects hold each other's saved names, the one in the way is parked
+            under a temporary name first.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.PlanSteps(TabularEditor.TOMWrapper.TabularModelHandler,TabularEditor.TOMWrapper.Undo.NetChangeRevert.RevertPlan,System.Collections.Generic.Dictionary{TabularEditor.TOMWrapper.TabularObject,TabularEditor.TOMWrapper.Undo.ObjectSnapshot},System.Collections.Generic.HashSet{TabularEditor.TOMWrapper.TabularObject})">
+            <summary>
+            The restores still pending and the <c>Name</c> reverts the plan covers, newest first. Time is
+            the position of the object's last removal, or last rename, among the changes since the
+            checkpoint; a deletion that predates the checkpoint (a session deletion being restored) has
+            no position and sorts last, by the static restore order.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.ApplyReverts(TabularEditor.TOMWrapper.TabularModelHandler,System.Collections.Generic.List{TabularEditor.TOMWrapper.Undo.NetChangeRevert.PendingRevert},System.Collections.Generic.List{TabularEditor.TOMWrapper.Undo.RevertFailure})">
+            <summary>Applies <paramref name="pending"/>, reporting rather than throwing what a setter rejects.</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.ReportedName(System.Object,System.String)">
+            <summary>
+            The property name a failure reports: a Database property is reported under its prefixed key,
+            so it does not read as the Model's own property of the same name.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.RestoreDeletionSideEffects(TabularEditor.TOMWrapper.TabularModelHandler,System.Collections.Generic.List{TabularEditor.TOMWrapper.TabularObject})">
+            <summary>
+            A deletion first clears what the object took part in - its perspective memberships and
+            translations, the model's default measure, references other objects held to it - and records
+            those as consequent changes just before the removal. The snapshot does not contain them (they
+            live on other objects), so "as it was before deletion" means putting them back too. Objects
+            the deletion cascade-deleted (a relationship on a deleted column) are left alone: restoring is
+            selective, and each has a row of its own.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.CurrentSet(TabularEditor.TOMWrapper.TabularModelHandler)">
+            <summary>
+            The set to plan against. Inside a batch the cached set is whatever was current when the batch
+            opened, which may predate the caller's own edits, so it is re-projected instead.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.Roots(System.Collections.Generic.IEnumerable{TabularEditor.TOMWrapper.TabularObject},TabularEditor.TOMWrapper.TabularModelHandler,System.Collections.Generic.List{TabularEditor.TOMWrapper.Undo.RevertFailure})">
+            <summary>
+            The distinct entries of <paramref name="objects"/> that belong to the model of
+            <paramref name="handler"/>. Entries that belong to no model are left out; entries from another
+            model are left out too and, with <paramref name="failures"/> given, reported.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.IsLive(TabularEditor.TOMWrapper.TabularObject)">
+            <summary>
+            Whether <paramref name="obj"/> and every object above it are attached to the model. A wrapper
+            inside a deleted table still reports a parent, so the walk has to reach the model.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.ParentOf(TabularEditor.TOMWrapper.TabularObject,TabularEditor.TOMWrapper.Undo.NetChangeSet)">
+            <summary>
+            The object above <paramref name="obj"/>: its owner for a sub-object, the parent of the
+            collection it was deleted from for a deleted object (its own path is lossy once detached),
+            and its TOM parent otherwise.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.RestoreRank(TabularEditor.TOMWrapper.TabularObject)">
+            <summary>
+            Restore order. Lower ranks are restored first, higher ranks deleted first: an object must
+            exist before anything that hangs off it or refers to it can be deserialized.
+            </summary>
+        </member>
+        <member name="F:TabularEditor.TOMWrapper.Undo.NetChangeRevert.RevertScope.Subtree">
+            <summary>The roots and everything beneath them.</summary>
+        </member>
+        <member name="F:TabularEditor.TOMWrapper.Undo.NetChangeRevert.RevertScope.RestoreOnly">
+            <summary>Only the roots themselves, which must be deleted objects; nothing is reverted.</summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.Undo.NetChangeRevert.RevertPlan">
+            <summary>
+            What a revert of a set of roots has to do, classified from one projection of the change set.
+            Property reverts are not resolved here: they are re-projected at apply time, after restores.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeRevert.RevertPlan.Covers(TabularEditor.TOMWrapper.TabularObject,TabularEditor.TOMWrapper.Undo.NetChangeSet)">
+            <summary>Whether the plan's roots reach <paramref name="obj"/>, walking up through <paramref name="set"/>.</summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.Undo.RevertFailure">
+            <summary>One object a revert or restore could not put back, and why, in user-facing terms.</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.RevertFailure.#ctor(TabularEditor.TOMWrapper.TabularObject,System.String)">
+            <summary>One object a revert or restore could not put back, and why, in user-facing terms.</summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.Undo.NetChangeSet">
+            <summary>
+            The <see cref="T:TabularEditor.TOMWrapper.Undo.NetChange"/> entries of one observed window, in first-touched order, plus an
+            index from wrapper to entry.
+            <para>
+            The list order is what the CLI's diff output is pinned to, so it stays the primary shape. The
+            index exists because the property grid asks "is this object's property resettable" once per
+            visible row (and again per context menu), and scanning the whole list per row turns a large
+            change set into a per-paint cost.
+            </para>
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeSet.For(TabularEditor.TOMWrapper.TabularObject)">
+            <summary>The entry for <paramref name="obj"/>, or null when the object is unchanged.</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.NetChangeSet.CompositionChildOf(TabularEditor.TOMWrapper.TabularObject,System.String)">
+            <summary>
+            The owned sub-object attached to or detached from <paramref name="parent"/>'s
+            <paramref name="property"/> within the window (a removed KPI, a newly enabled refresh
+            policy), or null. The composition classification records that lifecycle on the child and
+            consumes the parent's own record, so this is the only way back from the parent's row.
+            </summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.Undo.ObjectSnapshot">
+            <summary>
+            The TOM state of a wrapper at the moment it joined or left <see cref="P:TabularEditor.TOMWrapper.Undo.ObjectSnapshot.Collection"/>, captured as
+            its serialized metadata object: everything <see cref="M:TabularEditor.TOMWrapper.TabularObject.Undelete(TabularEditor.TOMWrapper.ITabularObjectCollection,System.Type,System.String)"/> needs to put the
+            same wrapper back where it was. Shared by the undo actions that resurrect objects and by the
+            change-summary projection, so a restore from the change set uses exactly what Ctrl+Z would.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Undo.ObjectSnapshot.Object">
+            <summary>The wrapper the snapshot was taken of. Restoring reuses this instance rather than creating a new one.</summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.ObjectSnapshot.Restore">
+            <summary>
+            Re-creates the TOM object from the snapshot and adds <see cref="P:TabularEditor.TOMWrapper.Undo.ObjectSnapshot.Object"/> back to
+            <see cref="P:TabularEditor.TOMWrapper.Undo.ObjectSnapshot.Collection"/>. Outside an undo the add registers as an ordinary, undoable action.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.ObjectSnapshot.FirstUnresolvedReference">
+            <summary>
+            After <see cref="M:TabularEditor.TOMWrapper.Undo.ObjectSnapshot.Restore"/>: the first object the snapshot refers to by name (a relationship's
+            column, a level's column, a partition's data source) that did not resolve against the model as
+            it is now, as the JSON path of the reference, or null when everything resolved. TOM binds a
+            deserialized object's references when it joins the model and leaves one it cannot find null
+            without a word, so a restore has to check for itself.
+            </summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.Undo.SessionDeletion">
+            <summary>
+            An object deleted at some point in this editing session and still gone, with the snapshot that
+            puts it back. Unlike the checkpoint-relative <see cref="T:TabularEditor.TOMWrapper.Undo.NetChange"/>, this is not a diff against
+            the saved model: an object created and deleted since the last save nets to nothing there, but is
+            still restorable here as long as its removal is on the undo stack.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Undo.SessionDeletion.Object">
+            <summary>The detached wrapper.</summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Undo.SessionDeletion.Snapshot">
+            <summary>The object's state when it was last removed - what a restore puts back.</summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.Undo.SessionDeletionProjector">
+            <summary>
+            Derives the <see cref="T:TabularEditor.TOMWrapper.Undo.SessionDeletion"/>s from the chronological records of the whole undo
+            stack. An object is listed when its latest lifecycle record is a removal and it is still
+            removed. Objects that were created in the session and then deleted without a single edit in
+            between, and that never made it into a saved model, are left out: there is nothing but defaults
+            to bring back, and listing them would only be noise.
+            </summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.Undo.TabularPropertyAccessor">
+            <summary>
+            Writes a property on a wrapper object identified by name, or by the indexed form
+            (<c>Annotations[Foo]</c>) that <see cref="P:TabularEditor.TOMWrapper.Undo.ModelChangeRecord.Property"/> emits.
+            <para>
+            Single-sourced so that undo/redo and the property reset apply a value the exact same way:
+            always through the wrapper's own setter, never onto the TOM object underneath. Going through
+            the setter is what makes <c>Expression</c>/<c>DataType</c> cascades and <c>Name</c> auto-fixup
+            run, so a reset behaves like the edit it reverses.
+            </para>
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.TabularPropertyAccessor.TryParseKey(System.String,System.String@,System.String@)">
+            <summary>
+            Splits <paramref name="propertyKey"/> into the property name and, for the indexed form,
+            the index between the brackets. Returns false for a malformed key.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.TabularPropertyAccessor.ResolveProperty(System.Type,System.String)">
+            <summary>
+            The property to write for <paramref name="propertyName"/> on <paramref name="objectType"/>,
+            or null when the type has no such property.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.TabularPropertyAccessor.SetValue(System.Object,System.Reflection.PropertyInfo,System.String,System.Object)">
+            <summary>
+            Assigns <paramref name="value"/> to <paramref name="property"/> on <paramref name="target"/>.
+            When <paramref name="index"/> is non-null, the property's value is an indexer collection
+            (annotations, extended properties, translations) and the value is written into its string
+            indexer instead.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.TabularPropertyAccessor.Invoke(System.Action)">
+            <summary>
+            Runs a reflection write, replacing the <see cref="T:System.Reflection.TargetInvocationException"/> wrapper with
+            the exception the setter actually threw. Wrapper setters reject invalid values with a
+            meaningful message (a duplicate name, an invalid expression) and that message is what the
+            caller reports to the user, so it must not be buried one level down.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Undo.UndoAddRemoveAction.Collection">
+            <summary>
+            The collection the object was added to / removed from. Change-summary consumers need this
+            to place a removed object, whose own path is lossy once its TOM parent is null.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Undo.UndoAddRemoveAction.Snapshot">
+            <summary>
+            The object's state when this action was recorded - what <see cref="M:TabularEditor.TOMWrapper.Undo.UndoAddRemoveAction.Undo"/> of a removal (or
+            <see cref="M:TabularEditor.TOMWrapper.Undo.UndoAddRemoveAction.Redo"/> of an add) puts back, and what a restore from the change set reuses.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Undo.UndoAnnotationAction.Target">
+            <summary>Read-only accessors for change-summary projection (<see cref="M:TabularEditor.TOMWrapper.Undo.UndoManager.GetChangesSince(System.Int32)"/>).</summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.Undo.IUndoClearAction">
+            <summary>
+            Non-generic view of <see cref="T:TabularEditor.TOMWrapper.Undo.UndoClearAction`1"/> for the change-summary projection, which
+            reports one removal per cleared object.
             </summary>
         </member>
         <member name="T:TabularEditor.TOMWrapper.Undo.UndoManager">
@@ -8909,6 +10593,13 @@
             The number of steps in the RedoStack. This only counts actions at the root level (i.e. a batch action is only counted once, regardless of how many actions is inside the batch)
             </summary>
         </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.UndoManager.SuspendOnThread">
+            <summary>
+            Like <see cref="M:TabularEditor.TOMWrapper.Undo.UndoManager.Suspend"/>, but only for the calling thread. The analyzer applies its inferred changes from
+            its background thread; a suspension visible to every thread would also stop recording - or break an
+            undo in progress - on the UI thread while that happens.
+            </summary>
+        </member>
         <member name="M:TabularEditor.TOMWrapper.Undo.UndoManager.Rollback(System.Boolean)">
             <summary>
             Rolls back all changes done to the model.
@@ -8924,6 +10615,64 @@
             <summary>
             Sets the checkpoint. You can use the <see cref="P:TabularEditor.TOMWrapper.Undo.UndoManager.AtCheckpoint"/> property to determine
             if the undo stack is currently at the checkpoint (meaning no changes have been done).
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.UndoManager.GetChangeMarker">
+            <summary>
+            Current undo-stack position, for later use with <see cref="M:TabularEditor.TOMWrapper.Undo.UndoManager.GetChangesSince(System.Int32)"/>.
+            Independent of the checkpoint, so a change summary can bracket any operation.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Undo.UndoManager.ChangeVersion">
+            <summary>
+            Monotonic counter that changes whenever the outcome of <see cref="M:TabularEditor.TOMWrapper.Undo.UndoManager.GetChangesSinceCheckpoint"/>
+            may have changed (push, undo/redo, clear, or a checkpoint move). Lets consumers detect a stale
+            cache at query time — crucially, it is already bumped when the tree redraws during an undo's
+            EndUpdate, i.e. before <see cref="E:TabularEditor.TOMWrapper.Undo.UndoManager.UndoStateChanged"/> fires.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.UndoManager.GetSessionDeletions">
+            <summary>
+            Objects deleted at some point in this session and still gone - whether or not a save happened
+            in between - with the snapshot that restores each. Cached against <see cref="P:TabularEditor.TOMWrapper.Undo.UndoManager.ChangeVersion"/>
+            like the net change set; <see cref="M:TabularEditor.TOMWrapper.Undo.UndoManager.ComputeSessionDeletions"/> is the uncached form for
+            callers inside a batch.
+            </summary>
+        </member>
+        <member name="F:TabularEditor.TOMWrapper.Undo.UndoManager.everSavedObjects">
+            <summary>
+            Objects that were part of the model at some save in this session. Decides whether a
+            deleted object created in the session is worth listing even though it was never edited.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.UndoManager.GetNetChangesSinceCheckpoint">
+            <summary>
+            The typed net effect of every change since the checkpoint, cached against
+            <see cref="P:TabularEditor.TOMWrapper.Undo.UndoManager.ChangeVersion"/> so that the many per-paint queries the UI makes cost one
+            dictionary lookup rather than a full re-projection.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.UndoManager.GetChangesSince(System.Int32)">
+            <summary>
+            Read-only, chronological projection of the atomic actions pushed since
+            <paramref name="marker"/> (a value from <see cref="M:TabularEditor.TOMWrapper.Undo.UndoManager.GetChangeMarker"/>). Batch
+            begin/end markers are skipped. Does not modify the stack or affect undo/redo.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.UndoManager.GetDeletionSideEffects(TabularEditor.TOMWrapper.TabularObject)">
+            <summary>
+            The consequent changes the operation that most recently removed <paramref name="obj"/>
+            recorded just before the removal (its cleared memberships and translations, the references
+            other objects held to it), in chronological order. Read from the stack rather than from the
+            projected records: only the stack carries the batch markers that separate that operation from
+            the one before it, which may well have ended in consequent changes of its own.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.UndoManager.Project(TabularEditor.TOMWrapper.Undo.IUndoAction,System.Collections.Generic.List{TabularEditor.TOMWrapper.Undo.ModelChangeRecord},System.Boolean)">
+            <summary>
+            Appends the records for <paramref name="action"/> - one for most actions, one per object for
+            a cleared collection - inverting them when the action sits in the saved history but has since
+            been undone.
             </summary>
         </member>
         <member name="M:TabularEditor.TOMWrapper.Undo.UndoManager.GetHistory">
@@ -8954,6 +10703,11 @@
             </summary>
             <param name="action"></param>
         </member>
+        <member name="P:TabularEditor.TOMWrapper.Undo.UndoActionEventArgs.InsideBatch">
+            <summary>
+            true indicates that this change is being performed as part of a batch, and so the UI generally should not react to the change. Subscribe to <see cref="E:TabularEditor.TOMWrapper.Undo.UndoManager.UndoBatchEnded"/> instead.
+            </summary>
+        </member>
         <member name="T:TabularEditor.TOMWrapper.Undo.UndoGroup">
             <summary>
             Undo groups are used to link undo batches together. When a sequence of undo batches have the same
@@ -8961,13 +10715,57 @@
             interaction when these interactions are expected to happen in short succession.
             </summary>
         </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.UndoPathPropertyChangedAction.GetObject">
+            <summary>
+            The wrapper this change was recorded on, for change-summary consumers. Resolved by identity
+            rather than by path: a path can be re-taken by a different object (delete a measure, create a
+            new one under the same name), and a record must not migrate to it. The wrapper is held weakly;
+            while it is deleted, the removal's undo action keeps it alive.
+            </summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.Undo.UndoPerspectiveTableAction">
+            <summary>
+            A TOM perspective table that TOMWrapper added or removed when <see cref="P:TabularEditor.TOMWrapper.Undo.UndoPerspectiveTableAction.Table"/>, or an object on it, joined
+            or left <see cref="P:TabularEditor.TOMWrapper.Undo.UndoPerspectiveTableAction.Perspective"/>. Perspective tables have no wrapper, so no other undo action covers them:
+            without this one, Undo of the first membership (or Redo of excluding the table) leaves an empty perspective
+            table in the model (#7962).
+            </summary>
+        </member>
+        <member name="M:TabularEditor.TOMWrapper.Undo.UndoPerspectiveTableAction.#ctor(TabularEditor.TOMWrapper.Perspective,TabularEditor.TOMWrapper.Table,TabularEditor.TOMWrapper.Undo.UndoAddRemoveActionType)">
+            <summary>
+            A TOM perspective table that TOMWrapper added or removed when <see cref="P:TabularEditor.TOMWrapper.Undo.UndoPerspectiveTableAction.Table"/>, or an object on it, joined
+            or left <see cref="P:TabularEditor.TOMWrapper.Undo.UndoPerspectiveTableAction.Perspective"/>. Perspective tables have no wrapper, so no other undo action covers them:
+            without this one, Undo of the first membership (or Redo of excluding the table) leaves an empty perspective
+            table in the model (#7962).
+            </summary>
+        </member>
+        <member name="P:TabularEditor.TOMWrapper.Undo.UndoPropertyChangedNonMetadataObjectAction.Target">
+            <summary>Read-only accessors for change-summary projection (<see cref="M:TabularEditor.TOMWrapper.Undo.UndoManager.GetChangesSince(System.Int32)"/>).</summary>
+        </member>
+        <member name="T:TabularEditor.TOMWrapper.OwnedSubObject">
+            <summary>
+            The line between a reference to a peer object and an owned sub-object, drawn once for every
+            consumer (net-change aggregation, the TOM Explorer's owner indication, the property grid's
+            nested-row verdicts): owned sub-objects (a table's RefreshPolicy, a measure's KPI, a column's
+            AlternateOf, ...) derive from <see cref="T:TabularEditor.TOMWrapper.TabularObject"/> without being a
+            <see cref="T:TabularEditor.TOMWrapper.TabularNamedObject"/>, whereas anything a property can merely point at
+            (SortByColumn and friends) is always named.
+            </summary>
+        </member>
         <member name="M:TabularEditor.Utils.FileHelper.Sanitize(System.String,System.Boolean)">
             <summary>
             Sanitize a string to turn it into a valid file name
             </summary>
             <param name="fileName"></param>
-            <param name="isFolder">Set to true when the name represents a folder (which cannot end with a blank char)</param>
+            <param name="isFolder">Set to true when the name represents a folder (which cannot end with a blank char or a dot)</param>
             <returns></returns>
+        </member>
+        <member name="M:TabularEditor.Utils.FileHelper.FindFileCaseTolerant(System.String,System.String)">
+            <summary>
+            Returns the full path of <paramref name="fileName"/> in <paramref name="directory"/>, matched
+            case-insensitively (exact match preferred, else ordinal-smallest variant). Null when absent
+            or the directory cannot be enumerated.
+            </summary>
         </member>
         <member name="M:TabularEditor.Utils.Vb6.Vb6Format(System.Object,System.String,System.String@)">
             <summary>
@@ -9013,6 +10811,11 @@
         <member name="P:TabularEditor.LocalizableStrings.CannotDeleteCalculatedTableColumn">
             <summary>
               Looks up a localized string similar to Calculated Table Columns cannot be deleted. Hide the column or revisit the Calculated Table expression instead..
+            </summary>
+        </member>
+        <member name="P:TabularEditor.LocalizableStrings.CannotRestoreCalculatedTableColumn">
+            <summary>
+              Looks up a localized string similar to Cannot restore Calculated Table Column &apos;{0}&apos;: it is derived from the Calculated Table expression. Revert or edit the expression instead..
             </summary>
         </member>
         <member name="P:TabularEditor.LocalizableStrings.CannotDeleteObject">
@@ -9120,6 +10923,11 @@
               Looks up a localized string similar to Measures.
             </summary>
         </member>
+        <member name="P:TabularEditor.LocalizableStrings.UserDefinedFunctions">
+            <summary>
+              Looks up a localized string similar to User Defined Functions (UDFs).
+            </summary>
+        </member>
         <member name="P:TabularEditor.LocalizableStrings.ObjectAlreadyDeleted">
             <summary>
               Looks up a localized string similar to Can&apos;t remove this object from the TOM since it has already been deleted..
@@ -9128,6 +10936,56 @@
         <member name="P:TabularEditor.LocalizableStrings.OperationDelete">
             <summary>
               Looks up a localized string similar to Delete {0}.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.LocalizableStrings.OperationRevertProperty">
+            <summary>
+              Looks up a localized string similar to Revert {0}.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.LocalizableStrings.OperationRevertObjects">
+            <summary>
+              Looks up a localized string similar to Revert {0} objects.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.LocalizableStrings.OperationRestore">
+            <summary>
+              Looks up a localized string similar to Restore {0}.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.LocalizableStrings.OperationRestoreObjects">
+            <summary>
+              Looks up a localized string similar to Restore {0} objects.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.LocalizableStrings.RestoreNameCollision">
+            <summary>
+              Looks up a localized string similar to Cannot restore {0} '{1}': an object with that name already exists..
+            </summary>
+        </member>
+        <member name="P:TabularEditor.LocalizableStrings.RestoreFailed">
+            <summary>
+              Looks up a localized string similar to Cannot restore {0} '{1}': {2}.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.LocalizableStrings.RestoreReferenceMissing">
+            <summary>
+              Looks up a localized string similar to its {0} refers to an object that is no longer in the model (renamed or deleted)..
+            </summary>
+        </member>
+        <member name="P:TabularEditor.LocalizableStrings.RevertPropertyFailed">
+            <summary>
+              Looks up a localized string similar to Cannot revert {0} of {1} '{2}': {3}.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.LocalizableStrings.RevertTargetDeleted">
+            <summary>
+              Looks up a localized string similar to the object it referred to has been deleted..
+            </summary>
+        </member>
+        <member name="P:TabularEditor.LocalizableStrings.OtherModelSkipped">
+            <summary>
+              Looks up a localized string similar to Skipped {0} '{1}': it belongs to a different model than the rest of the revert..
             </summary>
         </member>
         <member name="P:TabularEditor.LocalizableStrings.ParameterBlankNotAllowed">
@@ -9231,6 +11089,106 @@
               Looks up a localized string similar to Unable to query databases from server: {0}.
             </summary>
         </member>
+        <member name="P:TabularEditor.LocalizableStrings.BasicHomeTableCannotMove">
+            <summary>
+              Looks up a localized string similar to The selected measures cannot move to the table '{0}'. A calculation group table ....
+            </summary>
+        </member>
+        <member name="P:TabularEditor.LocalizableStrings.BasicColumnNotInTable">
+            <summary>
+              Looks up a localized string similar to The column '{0}' is not in the table '{1}'..
+            </summary>
+        </member>
+        <member name="P:TabularEditor.LocalizableStrings.ExpressionProperty_Expression">
+            <summary>
+              Looks up a localized string similar to Expression.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.LocalizableStrings.ExpressionProperty_DetailRowsExpression">
+            <summary>
+              Looks up a localized string similar to Detail Rows Expression.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.LocalizableStrings.ExpressionProperty_DefaultDetailRowsExpression">
+            <summary>
+              Looks up a localized string similar to Default Detail Rows Expression.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.LocalizableStrings.ExpressionProperty_TargetExpression">
+            <summary>
+              Looks up a localized string similar to Target Expression.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.LocalizableStrings.ExpressionProperty_StatusExpression">
+            <summary>
+              Looks up a localized string similar to Status Expression.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.LocalizableStrings.ExpressionProperty_TrendExpression">
+            <summary>
+              Looks up a localized string similar to Trend Expression.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.LocalizableStrings.ExpressionProperty_FormatStringExpression">
+            <summary>
+              Looks up a localized string similar to Format String Expression.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.LocalizableStrings.ExpressionProperty_MultipleOrEmptySelectionExpression">
+            <summary>
+              Looks up a localized string similar to Multiple or Empty Selection Expression.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.LocalizableStrings.ExpressionProperty_MultipleOrEmptySelectionFormatStringExpression">
+            <summary>
+              Looks up a localized string similar to Multiple or Empty Selection Format String Expression.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.LocalizableStrings.ExpressionProperty_NoSelectionExpression">
+            <summary>
+              Looks up a localized string similar to No Selection Expression.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.LocalizableStrings.ExpressionProperty_NoSelectionFormatStringExpression">
+            <summary>
+              Looks up a localized string similar to No Selection Format String Expression.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.LocalizableStrings.ExpressionProperty_DataCoverageDefinitionExpression">
+            <summary>
+              Looks up a localized string similar to Data Coverage Definition Expression.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.LocalizableStrings.ExpressionProperty_SqlExpression">
+            <summary>
+              Looks up a localized string similar to Query.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.LocalizableStrings.ExpressionProperty_MExpression">
+            <summary>
+              Looks up a localized string similar to M Expression.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.LocalizableStrings.ExpressionProperty_MSourceExpression">
+            <summary>
+              Looks up a localized string similar to Source Expression.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.LocalizableStrings.ExpressionProperty_MPollingExpression">
+            <summary>
+              Looks up a localized string similar to Polling Expression.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.LocalizableStrings.ExpressionProperty_FilterExpression">
+            <summary>
+              Looks up a localized string similar to Filter Expression.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.LocalizableStrings.PathsTooLongAfterSave">
+            <summary>
+              Looks up a localized string similar to {0} saved file(s) have a full path of {1} characters or more, which Power BI Desktop, git without core.longpaths and some Windows tools cannot open. Longest ({2} characters): {3}. Save the model to a folder with a shorter path..
+            </summary>
+        </member>
         <member name="T:TabularEditor.NonLocalizableStrings">
             <summary>
               A strongly-typed resource class, for looking up localized strings, etc.
@@ -9265,47 +11223,6 @@
         <member name="P:TabularEditor.NonLocalizableStrings.ErrorWhileRemovingUnusedFilesTmdl">
             <summary>
               Looks up a localized string similar to Error while removing unused files from TMDL folder structure: {0}.
-            </summary>
-        </member>
-        <member name="T:TabularEditor.PropertyGridUI.CollectionEditors.CultureCollectionEditor">
-            <summary>
-            This Collection Editor for Cultures doesn't allow new cultures to be defined without setting the 'Language' property
-            </summary>
-        </member>
-        <member name="T:TabularEditor.PropertyGridUI.CollectionEditors.GenericCollectionEditor`1">
-            <summary>
-            A CollectionEditor that automatically refreshes the parent PropertyGrid when the CollectionEditor form is closed.
-            Moreover, it will automatically call BeginUpdate and EndUpdate on the TabularModelHandler.
-            </summary>
-        </member>
-        <member name="M:TabularEditor.PropertyGridUI.CollectionEditors.GenericCollectionEditor`1.#ctor">
-            <summary>
-            A CollectionEditor that automatically refreshes the parent PropertyGrid when the CollectionEditor form is closed.
-            Moreover, it will automatically call BeginUpdate and EndUpdate on the TabularModelHandler.
-            </summary>
-        </member>
-        <member name="M:TabularEditor.PropertyGridUI.CollectionEditors.GenericCollectionEditor`1.GetEditableCollection(System.Object)">
-            <summary>
-            Provide the initial collection of items to be shown in the CollectionEditor form.
-            Note: items are not added/removed from this collection while the user is interacting
-            with the CollectionEditor form. Instead, the SetEditableCollection method is called
-            when the user hits the "OK" button. If you need to perform special actions when items
-            are added/removed, override the CreateInstance and DestroyInstance methods.
-            </summary>
-            <param name="editValue"></param>
-            <returns></returns>
-        </member>
-        <member name="M:TabularEditor.PropertyGridUI.CollectionEditors.GenericCollectionEditor`1.SetEditableCollection(System.Collections.Generic.IList{`0})">
-            <summary>
-            Override this method to update the collection property of the object being edited
-            This is only called when the user hits the "OK" button in the CollectionEditor form.
-            You may also throw an exception here to prevent the user from closing the form.</summary>
-            <param name="value"></param>
-            <returns></returns>
-        </member>
-        <member name="T:TabularEditor.PropertyGridUI.CollectionEditors.TabularObjectCollectionEditor`1">
-            <summary>
-            A CollectionEditor that works natively with TabularObjectCollections, and automatically refreshes the parent PropertyGrid when the CollectionEditor form is closed.
             </summary>
         </member>
         <member name="T:TabularEditor.PropertyGridUI.Converters.Currency">
@@ -9474,42 +11391,28 @@
             complex class that can be converter to and from the FormatString string.
             </summary>
         </member>
-        <member name="T:TabularEditor.PropertyGridUI.ICustomEditor">
-            <summary>
-            The CustomEditors static class, can be used to register custom editors that should be used when
-            a specified property is edited in the PropertyGrid. An editor provided this way, must implement
-            the ICustomEditor interface.
-            
-            An example of a custom editor is the FormDisplayFolderSelect which displays a hierarchical view
-            of Display Folders in a table. The editor is used for editing Display Folder strings in the
-            property grid.
-            
-            Properties that should be editable in a Custom Editors, must be decorated with the Editor attribute
-            like so:
-            
-                [Editor(typeof(CustomDialogEditor), typeof(System.Drawing.Design.UITypeEditor))]
-                public string FormatString { get; set; }
-            </summary>
-        </member>
         <member name="T:TabularEditor.PropertyGridUI.IExpandableIndexer">
             <summary>
-            This interface must be implemented by dictionary-type properties on a class, such as
-            annotations, translations, etc.
+            Stub for IExpandableIndexer. On Windows, this enables dictionary-type
+            properties to be expanded in the PropertyGrid.
             </summary>
-        </member>
-        <member name="M:TabularEditor.PropertyGridUI.IExpandableIndexer.GetDisplayName(System.String)">
-            <summary>
-            Gets the value to display for a given key. Note, this is not the value of the object represented by the key. 
-            </summary>
-            <param name="key"></param>
-            <returns></returns>
         </member>
         <member name="T:TabularEditor.PropertyGridUI.IDropDownProperties">
             <summary>
-            This interface must be implemented by objects containing one or more property that
-            should show up as a drop-down list in the PropertyGrid. The interface provides a
-            means for the DropDown typeconverter to get the list of string items to display in
-            the drop down.
+            Stub for IDropDownProperties. On Windows, this enables properties to
+            show as dropdown lists in the PropertyGrid.
+            </summary>
+        </member>
+        <member name="T:TabularEditor.PropertyGridUI.IndexerConverter">
+            <summary>
+            Stub for IndexerConverter. The real implementation lives in DictionaryProperty.cs
+            which is WinForms-coupled and excluded from cross-platform builds.
+            </summary>
+        </member>
+        <member name="T:TabularEditor.PropertyGridUI.DataCoverageDefinitionConverter">
+            <summary>
+            Stub for DataCoverageDefinitionConverter. The real implementation lives in
+            AlternateOfEditor.cs which is WinForms-coupled.
             </summary>
         </member>
         <member name="T:TabularEditor.PropertyGridUI.NoMultiselectAttribute">
@@ -9526,22 +11429,13 @@
         </member>
         <member name="T:TabularEditor.PropertyGridUI.ResetPropertyActionAttribute">
             <summary>
-            Use this to indicate that a method call corresponds to resetting the property. This will set the <see cref="P:TabularEditor.PropertyGridUI.PropertyAction.IsResetAction"/> to true,
-            indicating to clients that it is not necessary to show an explicit "Reset" menu option, when the action is available.
-            </summary>
-        </member>
-        <member name="T:TabularEditor.DesignerHost">
-            <summary>
-            The DesignerHost is a custom implementation of IDesignerHost and ISite, which is needed to hookup
-            any PropertyGrid components used in the UI to enable proper Undo/Redo functionality. Otherwise,
-            when changing the properties of multiple objects at once, the operation is not batched, meaning
-            that the UI will be updated when a property value is set for every object in the selection. This
-            will cause slow updates when many objects are selected, and furthermore, undoing the entire operation
-            is a hassle, as one Undo-action is needed per object.
-            
-            To set up a PropertyGrid to use this host, use the following code:
-            
-                MyPropertyGrid.Site = new DesignerHost();
+            Marks a property action as resetting the property to its default ("Remove KPI", "Clear
+            annotations"), surfaced through <see cref="P:TabularEditor.PropertyGridUI.PropertyAction.IsResetAction"/>.
+            <para>
+            Note this is NOT the property grid's "Reset" command, which reverts an unsaved change to the
+            last saved value (see <c>CustomPropertyDescriptor.CanResetValue</c>). Both are offered: they
+            answer different questions and can produce different values.
+            </para>
             </summary>
         </member>
         <member name="M:TabularEditor.Semantics.SemanticAnalysisCascader.ApplyChanges">
@@ -9621,6 +11515,50 @@
             Removing a column from a table can cause cascades
             </summary>
         </member>
+        <member name="M:TabularEditor.Semantics.SemanticAnalysisCascader.CascadeRemoveDaxExpressions(TabularEditor.TOMWrapper.ITabularNamedObject)">
+            <summary>
+            Called when an object is deleted, to drop the analyses cached for every DAX expression it owns (and, for a
+            container such as a table or a role, for the expressions owned by its children). Left in place, those
+            entries keep an object that no longer exists in <see cref="P:Dax.Analyzer.ISemanticAnalyzer.SemanticAnalyses"/> and in the
+            cross-reference graph until the next full analysis, and every rename or add-measure fixup in the meantime
+            walks over them.
+            <para>
+            The <see cref="T:Dax.Analyzer.ReferencingObject"/>s are resolved here, at queue time. By the time the change executes the
+            object is already detached from TOM, and the constructors would reject it - <c>ReferencingObject(Table,
+            CalculatedTableExpression)</c> for instance throws once the table no longer looks like a calculated table.
+            </para>
+            </summary>
+        </member>
+        <member name="M:TabularEditor.Semantics.SemanticAnalysisCascader.CascadeClearAnalysis(Dax.Analyzer.ReferencingObject[])">
+            <summary>
+            Called when an expression is cleared by discarding the TOM object that holds it (a format string or detail rows
+            definition, or a calculation group expression). The analyzer keys its cache by that object, so no later analysis replaces the entry: it has to be
+            dropped. Create <paramref name="referencingObjects"/> while the definition is still attached, and call this only
+            after the definition has been detached: executing the change can restart a background pass, which must not
+            analyze the discarded definition again.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.Semantics.SemanticAnalysisCascader.GetOwnedDaxObjects(TabularEditor.TOMWrapper.ITabularNamedObject)">
+            <summary>
+            The objects owning a DAX expression that disappear when <paramref name="deletedObject"/> is deleted. A
+            container is deleted as a whole - its children never see their own delete - so they are enumerated here.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.Semantics.SemanticAnalysisCascader.QueueChangeForTest(TabularEditor.Semantics.ISemanticChange)">
+            <summary>
+            Test seam: queues a change (or executes it, outside a batch) without going through one of the
+            <c>Cascade*</c> entry points. Used by unit tests that need to observe how <see cref="M:TabularEditor.Semantics.SemanticAnalysisCascader.ApplyChanges"/>
+            behaves when a change fails.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.Semantics.SemanticAnalysisCascader.InterruptBackgroundAnalysis">
+            <summary>
+            Stops a running background pass so a cascade can execute: the analyzer answers a reanalysis
+            request from cache while a pass started without reanalysis rights is running, and cancels
+            the pass itself otherwise - either way the pass must be run again afterwards, which is what
+            the return value tells the caller.
+            </summary>
+        </member>
         <member name="M:TabularEditor.Semantics.SemanticAnalysisCascader.CascadeAddMeasure(TabularEditor.TOMWrapper.Measure)">
             <summary>
             When a measure is added, previously invalid expressions might become valid.
@@ -9653,6 +11591,18 @@
         <member name="M:TabularEditor.Semantics.SemanticAnalysisCascader.CascadeFormatStringExpressionChange(TabularEditor.TOMWrapper.Measure)">
             <summary>
             When the Format String expression of a measure is changed, the resulting data type or validity of the Format String expression might change, potentially causing cascasdes.
+            </summary>
+        </member>
+        <member name="T:TabularEditor.Semantics.ClearAnalysisChange">
+            <summary>
+            Drops the cached analyses of the DAX expressions owned by a deleted object. The referencing objects are
+            captured when the change is queued - see <see cref="M:TabularEditor.Semantics.SemanticAnalysisCascader.CascadeRemoveDaxExpressions(TabularEditor.TOMWrapper.ITabularNamedObject)"/>.
+            </summary>
+        </member>
+        <member name="M:TabularEditor.Semantics.ClearAnalysisChange.#ctor(System.Collections.Generic.IReadOnlyList{Dax.Analyzer.ReferencingObject})">
+            <summary>
+            Drops the cached analyses of the DAX expressions owned by a deleted object. The referencing objects are
+            captured when the change is queued - see <see cref="M:TabularEditor.Semantics.SemanticAnalysisCascader.CascadeRemoveDaxExpressions(TabularEditor.TOMWrapper.ITabularNamedObject)"/>.
             </summary>
         </member>
         <member name="T:TabularEditor.StringHelper">
@@ -9880,6 +11830,31 @@
         <member name="M:Microsoft.AnalysisServices.Tabular.Helper.MetadataObjectHelper.ValidateName(Microsoft.AnalysisServices.Tabular.NamedMetadataObject,System.String)">
             <summary>
             Throws an exception of the provided new name is invalid for the specified object.
+            </summary>
+        </member>
+        <member name="T:System.Drawing.Design.UITypeEditor">
+            <summary>
+            Stub for System.Drawing.Design.UITypeEditor (Windows Forms only).
+            </summary>
+        </member>
+        <member name="T:System.ComponentModel.Design.MultilineStringEditor">
+            <summary>
+            Stub for System.ComponentModel.Design.MultilineStringEditor (Windows Forms only).
+            </summary>
+        </member>
+        <member name="T:System.Windows.Forms.MessageBoxButtons">
+            <summary>
+            Stub for System.Windows.Forms.MessageBoxButtons (Windows Forms only).
+            </summary>
+        </member>
+        <member name="T:System.Windows.Forms.MessageBoxIcon">
+            <summary>
+            Stub for System.Windows.Forms.MessageBoxIcon (Windows Forms only).
+            </summary>
+        </member>
+        <member name="T:System.Windows.Forms.DialogResult">
+            <summary>
+            Stub for System.Windows.Forms.DialogResult (Windows Forms only).
             </summary>
         </member>
     </members>

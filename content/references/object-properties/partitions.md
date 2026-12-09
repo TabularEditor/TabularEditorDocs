@@ -2,7 +2,7 @@
 uid: object-properties-partitions
 title: Partition properties
 author: Jeroen ter Heerdt
-updated: 2026-11-13
+updated: 2026-12-07
 applies_to:
   products:
     - product: Tabular Editor 2
@@ -224,7 +224,7 @@ The name of the source object the partition reads, for example the Delta table `
 
 <!-- TODO (not verifiable from TE3 source): whether Entity Name is case-sensitive for Direct Lake. -->
 
-If your changes to `EntityName` revert after you refresh the model in Power BI, see @direct-lake-entity-updates-reverting.
+To point a table to another source table, or if renamed tables revert after a schema refresh in Power BI, see @direct-lake-entity-updates-reverting.
 
 ### Expression Source
 `ExpressionSource` · NamedExpression · Options
