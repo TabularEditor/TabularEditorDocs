@@ -3441,6 +3441,240 @@
             <param name="source">The source string to parse</param>
             <returns>Database, schema, and table names if parsing succeeds; null otherwise</returns>
         </member>
+        <member name="T:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews">
+            <summary>
+                Static wrapper/convenience class for use in C# scripts
+            </summary>
+        </member>
+        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.Load(System.String)">
+            <summary>
+                Loads a MetricView from a YAML file
+            </summary>
+            <param name="path">full path to the yaml file on disk</param>
+            <returns>an unvalidated MetricView</returns>
+            <exception cref="T:System.IO.InvalidDataException">
+                Thrown in exceptional failures of deserialization; we should always see a result
+            </exception>
+        </member>
+        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.Deserialize(System.String)">
+            <summary>
+                Deserialize a MetricView from a YAML string
+            </summary>
+            <param name="yaml">the YAML string to deserialize</param>
+            <returns>an unvalidated MetricView</returns>
+            <exception cref="T:System.IO.InvalidDataException">
+                thrown in exceptional failures of deserialization; we should always see a result
+            </exception>
+        </member>
+        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.Save(TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.View,System.String)">
+            <summary>
+                Serialize the MetricView to YAML and save to disk
+            </summary>
+            <param name="view">the MetricView to serialize</param>
+            <param name="path">the path to save the YAML file</param>
+        </member>
+        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.Serialize(TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.View)">
+            <summary>
+                Serialize a MetricView to a YAML string
+            </summary>
+            <param name="view">the MetricView to serialize</param>
+            <returns>the serialized YAML string</returns>
+        </member>
+        <member name="F:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.DefaultValidationRules">
+            <summary>
+                The default validation rules to use when validating MetricViews.
+                Automatically used when calling `Validate(MetricView)` overload
+            </summary>
+        </member>
+        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.Validate(TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.View,TabularEditor.SemanticBridge.Platforms.Databricks.Validation.MetricViewValidationVisitor)">
+            <summary>
+                Validate a MetricView using the provided validator
+            </summary>
+            <param name="view">the MetricView to validate</param>
+            <param name="validator">the validator to use</param>
+            <returns>enumerable of diagnostic messages resulting from the validation rules</returns>
+        </member>
+        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.Validate(TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.View)">
+            <summary>
+                Validate a MetricView using the default set of validation rules
+            </summary>
+            <param name="view">MetricView to validate</param>
+            <returns>enumerable of diagnostic messages resulting from the validation rules</returns>
+            <remarks>The set of rules is available as `MetricViews.DefaultValidationRules`</remarks>
+        </member>
+        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.Validate(TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.View,System.Collections.Generic.IEnumerable{TabularEditor.SemanticBridge.Platforms.Databricks.Interfaces.IMetricViewValidationRule})">
+            <summary>
+                Validate a MetricView using the provided set of rules
+            </summary>
+            <param name="view">the MetricView to validate</param>
+            <param name="rules">the set of validation rules to apply</param>
+            <returns>enumerable of diagnostic messages resulting from the validation rules</returns>
+            <remarks>does not use any of the default rules unless you explicitly include these</remarks>
+        </member>
+        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidator">
+            <summary>
+                Make a new MetricViewValidationVisitor with the default set of rules
+            </summary>
+            <returns>a reusable MetricViewValidationVisitor to use as a validator</returns>
+        </member>
+        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidator(System.Collections.Generic.IEnumerable{TabularEditor.SemanticBridge.Platforms.Databricks.Interfaces.IMetricViewValidationRule},System.Boolean)">
+            <summary>
+                Make a new MetricViewValidationVisitor with the provided set of
+                rules, optionally including the default rules
+            </summary>
+            <param name="rules">the set of validation rules to use in the validator</param>
+            <param name="includeDefaultRules">
+                whether to include the default rules (default: `true`)
+            </param>
+            <returns>a reusable MetricViewValidationVisitor to use as a validator</returns>
+        </member>
+        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRule``1(System.String,System.String,System.Func{``0,TabularEditor.SemanticBridge.Platforms.Databricks.Validation.IReadOnlyValidationContext,System.Collections.Generic.IEnumerable{TabularEditor.SemanticBridge.Orchestration.DiagnosticMessage}})">
+            <summary>
+                Creates a validation rule for a specific type of MetricView object.
+            </summary>
+            <typeparam name="T">
+                type of MetricView object the rule applies to. One of `MetricView`,
+                `MetricViewField`, `MetricViewJoin`, `MetricViewMeasure`
+            </typeparam>
+            <param name="name">name of the rule</param>
+            <param name="category">category for the rule (you can use any text)</param>
+            <param name="validate">validation function</param>
+            <returns>a validation rule for use in a validator</returns>
+            <remarks>
+                the validation function `validate` is a function of two arguments:
+                1. the metric view object to which the rule is applied
+                2. the validation context
+                validation context is a `IReadOnlyValidationContext` object which
+                provides:
+                - `PathStack`: identifies the exact object currently being
+                examined, with all of its parents (in reverse order from this
+                object to the root). In general you probably don't need to do
+                much with this.
+                - `JoinNames`: set of strings of all join names already seen
+                during validation
+                - `FieldNames`: set of strings of all field names already
+                seen
+                - `MeasureNames`: set of strings of all measure names already seen
+                - `MakeError(message, property)`: function to create a diagnostic
+                error. **You should use this to create the errors you return**.
+                The first arg is a string describing the error. The second arg
+                is an optional property name (e.g. "Name") to append to the path.
+                **Only use the name of a MetricView object property**, not any
+                arbitrary string.
+                Your function must return an enumerable of DiagnosticMessage objects.
+                If there are no problems, return an empty enumerable (e.g. `[]`).
+                If the object is invalid according to the rule (your conditional
+                checks), then return an enumerable with one or more errors created
+                with the context's `MakeError` method. You can inspect any properties
+                of the object (the first arg to your function) or anything in the
+                context object.
+            </remarks>
+        </member>
+        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRule``1(System.String,System.String,System.Func{``0,TabularEditor.SemanticBridge.Platforms.Databricks.Validation.IReadOnlyValidationContext,System.Collections.Generic.IEnumerable{TabularEditor.SemanticBridge.Orchestration.DiagnosticMessage}},System.String)">
+            <inheritdoc
+                cref="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRule``1(System.String,System.String,System.Func{``0,TabularEditor.SemanticBridge.Platforms.Databricks.Validation.IReadOnlyValidationContext,System.Collections.Generic.IEnumerable{TabularEditor.SemanticBridge.Orchestration.DiagnosticMessage}})" />
+            <param name="minVersion">Minimum spec version this rule applies to (e.g. "1.1")</param>
+        </member>
+        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRule``1(System.String,System.String,System.String,System.Func{``0,System.Boolean})">
+            <summary>
+                Create a validation rule for a specific MetricView object type
+            </summary>
+            <typeparam name="T">
+                type of MetricView object the rule applies to. One of `MetricView`,
+                `MetricViewField`, `MetricViewJoin`, `MetricViewMeasure`
+            </typeparam>
+            <param name="name">name of the rule</param>
+            <param name="category">category for the rule (you can use any text)</param>
+            <param name="message">the message returned in the error if the object is invalid</param>
+            <param name="isInvalid">a predicate function to determine if the object is invalid</param>
+            <returns>a validation rule for use in a validator</returns>
+            <remarks>
+                the function `isInvalid` is a simple predicate function that can
+                only inspect the properties of the current MetricView object. If you
+                need to inspect other context, you should use the other overload of
+                `MakeValidationRule`
+            </remarks>
+        </member>
+        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRule``1(System.String,System.String,System.String,System.Func{``0,System.Boolean},System.String)">
+            <inheritdoc cref="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRule``1(System.String,System.String,System.String,System.Func{``0,System.Boolean})" />
+            <param name="minVersion">Minimum spec version this rule applies to (e.g. "1.1")</param>
+        </member>
+        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRuleForView(System.String,System.String,System.String,System.Func{TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.View,System.Boolean})">
+            <summary>
+                Create a validation rule for the root MetricView object
+            </summary>
+            <param name="name">name of the rule</param>
+            <param name="category">category for the rule (you can use any text)</param>
+            <param name="message">the message returned in the error if the object is invalid</param>
+            <param name="isInvalid">a predicate function to determine if the object is invalid</param>
+            <returns>a validation rule for use in a validator</returns>
+        </member>
+        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRuleForView(System.String,System.String,System.String,System.Func{TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.View,System.Boolean},System.String)">
+            <inheritdoc cref="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRuleForView(System.String,System.String,System.String,System.Func{TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.View,System.Boolean})" />
+            <param name="minVersion">Minimum spec version this rule applies to (e.g. "1.1")</param>
+        </member>
+        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRuleForJoin(System.String,System.String,System.String,System.Func{TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.Join,System.Boolean})">
+            <summary>
+                Create a validation rule for MetricViewJoin objects
+            </summary>
+            <param name="name">name of the rule</param>
+            <param name="category">category for the rule (you can use any text)</param>
+            <param name="message">
+                the message returned in the error if the MetricViewJoin is invalid
+            </param>
+            <param name="isInvalid">
+                a predicate function to determine if the MetricViewJoin is invalid
+            </param>
+            <returns>a validation rule for use in a validator</returns>
+        </member>
+        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRuleForJoin(System.String,System.String,System.String,System.Func{TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.Join,System.Boolean},System.String)">
+            <inheritdoc cref="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRuleForJoin(System.String,System.String,System.String,System.Func{TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.Join,System.Boolean})" />
+            <param name="minVersion">Minimum spec version this rule applies to (e.g. "1.1")</param>
+        </member>
+        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRuleForField(System.String,System.String,System.String,System.Func{TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.Field,System.Boolean})">
+            <summary>
+                Create a validation rule for MetricViewField objects
+            </summary>
+            <param name="name">name of the rule</param>
+            <param name="category">category for the rule (you can use any text)</param>
+            <param name="message">
+                the message returned in the error if the MetricViewField is invalid
+            </param>
+            <param name="isInvalid">
+                a predicate function to determine if the MetricViewField is invalid
+            </param>
+            <returns>a validation rule for use in a validator</returns>
+        </member>
+        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRuleForField(System.String,System.String,System.String,System.Func{TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.Field,System.Boolean},System.String)">
+            <inheritdoc cref="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRuleForField(System.String,System.String,System.String,System.Func{TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.Field,System.Boolean})" />
+            <param name="minVersion">Minimum spec version this rule applies to (e.g. "1.1")</param>
+        </member>
+        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRuleForMeasure(System.String,System.String,System.String,System.Func{TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.Measure,System.Boolean})">
+            <summary>
+                Create a validation rule for MetricViewMeasure objects
+            </summary>
+            <param name="name">name of the rule</param>
+            <param name="category">category for the rule (you can use any text)</param>
+            <param name="message">
+                the message returned in the error if the MetricViewMeasure is invalid
+            </param>
+            <param name="isInvalid">
+                a predicate function to determine if the MetricViewMeasure is invalid
+            </param>
+            <returns>a validation rule for use in a validator</returns>
+        </member>
+        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRuleForMeasure(System.String,System.String,System.String,System.Func{TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.Measure,System.Boolean},System.String)">
+            <inheritdoc cref="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRuleForMeasure(System.String,System.String,System.String,System.Func{TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.Measure,System.Boolean})" />
+            <param name="minVersion">Minimum spec version this rule applies to (e.g. "1.1")</param>
+        </member>
+        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.ToTabularModel(TabularEditor.TOMWrapper.Model,TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.View,System.String,System.String,System.Collections.Generic.List{TabularEditor.SemanticBridge.Orchestration.DiagnosticMessage}@,System.Boolean,System.String)">
+            <summary>
+                Companion to <see cref="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.ToTabularModel(TabularEditor.TOMWrapper.Model,TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.View,System.String,System.String,System.Collections.Generic.List{TabularEditor.SemanticBridge.Orchestration.DiagnosticMessage}@,System.Boolean,System.String)" /> that routes through the
+                <c>AbstractModel.Next</c> visitor pipeline. Same return contract and
+                diagnostic semantics; the two coexist while the new pipeline is
+                completed.
+            </summary>
+        </member>
         <member name="T:TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.DTO.ViewDto">
             <summary>
                 DTO for Databricks Metric View YAML serialization.
@@ -3782,7 +4016,7 @@
         <member name="P:TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.Join.Rely">
             <summary>
                 Optimizer hints about the join's relationship to its source.
-                Currently the map only carries <see cref="P:TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.Rely.AtMostOneMatch" />;
+                Currently, the map only carries <see cref="P:TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.Rely.AtMostOneMatch" />;
                 the spec is shaped as an extensible map for future keys.
                 Conservatively gated to YAML spec 1.1+: <c>rely:</c> was not
                 part of the v0.1 spec, so emitting it on a v0.1 view would
@@ -4269,7 +4503,7 @@
                 Maps a DTO to the domain model, wiring up parent pointers
             </summary>
         </member>
-        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.Serialization.MetricViewYamlDeserializer.ReportIfDuplicate``1(TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.MetricViewCollection{``0},System.String,System.Collections.Generic.List{TabularEditor.SemanticBridge.Orchestration.DiagnosticMessage})">
+        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.Serialization.MetricViewYamlDeserializer.ReportIfDuplicate``1(TabularEditor.SemanticBridge.Platforms.Databricks.Interfaces.IMetricViewCollection{``0},System.String,System.Collections.Generic.List{TabularEditor.SemanticBridge.Orchestration.DiagnosticMessage})">
             <summary>
                 Reports a duplicate-name diagnostic when the collection already
                 holds an item under the name. Returns true when it does, in which
@@ -4558,240 +4792,6 @@
                 a date or timestamp column; <c>offset</c> has no effect when
                 <see cref="P:TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.Window.Range" /> is <c>all</c>; a shifted frame outside the
                 available data evaluates to NULL at query time.
-            </summary>
-        </member>
-        <member name="T:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews">
-            <summary>
-                Static wrapper/convenience class for use in C# scripts
-            </summary>
-        </member>
-        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.Load(System.String)">
-            <summary>
-                Loads a MetricView from a YAML file
-            </summary>
-            <param name="path">full path to the yaml file on disk</param>
-            <returns>an unvalidated MetricView</returns>
-            <exception cref="T:System.IO.InvalidDataException">
-                Thrown in exceptional failures of deserialization; we should always see a result
-            </exception>
-        </member>
-        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.Deserialize(System.String)">
-            <summary>
-                Deserialize a MetricView from a YAML string
-            </summary>
-            <param name="yaml">the YAML string to deserialize</param>
-            <returns>an unvalidated MetricView</returns>
-            <exception cref="T:System.IO.InvalidDataException">
-                thrown in exceptional failures of deserialization; we should always see a result
-            </exception>
-        </member>
-        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.Save(TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.View,System.String)">
-            <summary>
-                Serialize the MetricView to YAML and save to disk
-            </summary>
-            <param name="view">the MetricView to serialize</param>
-            <param name="path">the path to save the YAML file</param>
-        </member>
-        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.Serialize(TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.View)">
-            <summary>
-                Serialize a MetricView to a YAML string
-            </summary>
-            <param name="view">the MetricView to serialize</param>
-            <returns>the serialized YAML string</returns>
-        </member>
-        <member name="F:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.DefaultValidationRules">
-            <summary>
-                The default validation rules to use when validating MetricViews.
-                Automatically used when calling `Validate(MetricView)` overload
-            </summary>
-        </member>
-        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.Validate(TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.View,TabularEditor.SemanticBridge.Platforms.Databricks.Validation.MetricViewValidationVisitor)">
-            <summary>
-                Validate a MetricView using the provided validator
-            </summary>
-            <param name="view">the MetricView to validate</param>
-            <param name="validator">the validator to use</param>
-            <returns>enumerable of diagnostic messages resulting from the validation rules</returns>
-        </member>
-        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.Validate(TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.View)">
-            <summary>
-                Validate a MetricView using the default set of validation rules
-            </summary>
-            <param name="view">MetricView to validate</param>
-            <returns>enumerable of diagnostic messages resulting from the validation rules</returns>
-            <remarks>The set of rules is available as `MetricViews.DefaultValidationRules`</remarks>
-        </member>
-        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.Validate(TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.View,System.Collections.Generic.IEnumerable{TabularEditor.SemanticBridge.Platforms.Databricks.Interfaces.IMetricViewValidationRule})">
-            <summary>
-                Validate a MetricView using the provided set of rules
-            </summary>
-            <param name="view">the MetricView to validate</param>
-            <param name="rules">the set of validation rules to apply</param>
-            <returns>enumerable of diagnostic messages resulting from the validation rules</returns>
-            <remarks>does not use any of the default rules unless you explicitly include these</remarks>
-        </member>
-        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidator">
-            <summary>
-                Make a new MetricViewValidationVisitor with the default set of rules
-            </summary>
-            <returns>a reusable MetricViewValidationVisitor to use as a validator</returns>
-        </member>
-        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidator(System.Collections.Generic.IEnumerable{TabularEditor.SemanticBridge.Platforms.Databricks.Interfaces.IMetricViewValidationRule},System.Boolean)">
-            <summary>
-                Make a new MetricViewValidationVisitor with the provided set of
-                rules, optionally including the default rules
-            </summary>
-            <param name="rules">the set of validation rules to use in the validator</param>
-            <param name="includeDefaultRules">
-                whether to include the default rules (default: `true`)
-            </param>
-            <returns>a reusable MetricViewValidationVisitor to use as a validator</returns>
-        </member>
-        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRule``1(System.String,System.String,System.Func{``0,TabularEditor.SemanticBridge.Platforms.Databricks.Validation.IReadOnlyValidationContext,System.Collections.Generic.IEnumerable{TabularEditor.SemanticBridge.Orchestration.DiagnosticMessage}})">
-            <summary>
-                Creates a validation rule for a specific type of MetricView object.
-            </summary>
-            <typeparam name="T">
-                type of MetricView object the rule applies to. One of `MetricView`,
-                `MetricViewField`, `MetricViewJoin`, `MetricViewMeasure`
-            </typeparam>
-            <param name="name">name of the rule</param>
-            <param name="category">category for the rule (you can use any text)</param>
-            <param name="validate">validation function</param>
-            <returns>a validation rule for use in a validator</returns>
-            <remarks>
-                the validation function `validate` is a function of two arguments:
-                1. the metric view object to which the rule is applied
-                2. the validation context
-                validation context is a `IReadOnlyValidationContext` object which
-                provides:
-                - `PathStack`: identifies the exact object currently being
-                examined, with all of its parents (in reverse order from this
-                object to the root). In general you probably don't need to do
-                much with this.
-                - `JoinNames`: set of strings of all join names already seen
-                during validation
-                - `FieldNames`: set of strings of all field names already
-                seen
-                - `MeasureNames`: set of strings of all measure names already seen
-                - `MakeError(message, property)`: function to create a diagnostic
-                error. **You should use this to create the errors you return**.
-                The first arg is a string describing the error. The second arg
-                is an optional property name (e.g. "Name") to append to the path.
-                **Only use the name of a MetricView object property**, not any
-                arbitrary string.
-                Your function must return an enumerable of DiagnosticMessage objects.
-                If there are no problems, return an empty enumerable (e.g. `[]`).
-                If the object is invalid according to the rule (your conditional
-                checks), then return an enumerable with one or more errors created
-                with the context's `MakeError` method. You can inspect any properties
-                of the object (the first arg to your function) or anything in the
-                context object.
-            </remarks>
-        </member>
-        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRule``1(System.String,System.String,System.Func{``0,TabularEditor.SemanticBridge.Platforms.Databricks.Validation.IReadOnlyValidationContext,System.Collections.Generic.IEnumerable{TabularEditor.SemanticBridge.Orchestration.DiagnosticMessage}},System.String)">
-            <inheritdoc
-                cref="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRule``1(System.String,System.String,System.Func{``0,TabularEditor.SemanticBridge.Platforms.Databricks.Validation.IReadOnlyValidationContext,System.Collections.Generic.IEnumerable{TabularEditor.SemanticBridge.Orchestration.DiagnosticMessage}})" />
-            <param name="minVersion">Minimum spec version this rule applies to (e.g. "1.1")</param>
-        </member>
-        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRule``1(System.String,System.String,System.String,System.Func{``0,System.Boolean})">
-            <summary>
-                Create a validation rule for a specific MetricView object type
-            </summary>
-            <typeparam name="T">
-                type of MetricView object the rule applies to. One of `MetricView`,
-                `MetricViewField`, `MetricViewJoin`, `MetricViewMeasure`
-            </typeparam>
-            <param name="name">name of the rule</param>
-            <param name="category">category for the rule (you can use any text)</param>
-            <param name="message">the message returned in the error if the object is invalid</param>
-            <param name="isInvalid">a predicate function to determine if the object is invalid</param>
-            <returns>a validation rule for use in a validator</returns>
-            <remarks>
-                the function `isInvalid` is a simple predicate function that can
-                only inspect the properties of the current MetricView object. If you
-                need to inspect other context, you should use the other overload of
-                `MakeValidationRule`
-            </remarks>
-        </member>
-        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRule``1(System.String,System.String,System.String,System.Func{``0,System.Boolean},System.String)">
-            <inheritdoc cref="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRule``1(System.String,System.String,System.String,System.Func{``0,System.Boolean})" />
-            <param name="minVersion">Minimum spec version this rule applies to (e.g. "1.1")</param>
-        </member>
-        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRuleForView(System.String,System.String,System.String,System.Func{TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.View,System.Boolean})">
-            <summary>
-                Create a validation rule for the root MetricView object
-            </summary>
-            <param name="name">name of the rule</param>
-            <param name="category">category for the rule (you can use any text)</param>
-            <param name="message">the message returned in the error if the object is invalid</param>
-            <param name="isInvalid">a predicate function to determine if the object is invalid</param>
-            <returns>a validation rule for use in a validator</returns>
-        </member>
-        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRuleForView(System.String,System.String,System.String,System.Func{TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.View,System.Boolean},System.String)">
-            <inheritdoc cref="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRuleForView(System.String,System.String,System.String,System.Func{TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.View,System.Boolean})" />
-            <param name="minVersion">Minimum spec version this rule applies to (e.g. "1.1")</param>
-        </member>
-        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRuleForJoin(System.String,System.String,System.String,System.Func{TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.Join,System.Boolean})">
-            <summary>
-                Create a validation rule for MetricViewJoin objects
-            </summary>
-            <param name="name">name of the rule</param>
-            <param name="category">category for the rule (you can use any text)</param>
-            <param name="message">
-                the message returned in the error if the MetricViewJoin is invalid
-            </param>
-            <param name="isInvalid">
-                a predicate function to determine if the MetricViewJoin is invalid
-            </param>
-            <returns>a validation rule for use in a validator</returns>
-        </member>
-        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRuleForJoin(System.String,System.String,System.String,System.Func{TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.Join,System.Boolean},System.String)">
-            <inheritdoc cref="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRuleForJoin(System.String,System.String,System.String,System.Func{TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.Join,System.Boolean})" />
-            <param name="minVersion">Minimum spec version this rule applies to (e.g. "1.1")</param>
-        </member>
-        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRuleForField(System.String,System.String,System.String,System.Func{TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.Field,System.Boolean})">
-            <summary>
-                Create a validation rule for MetricViewField objects
-            </summary>
-            <param name="name">name of the rule</param>
-            <param name="category">category for the rule (you can use any text)</param>
-            <param name="message">
-                the message returned in the error if the MetricViewField is invalid
-            </param>
-            <param name="isInvalid">
-                a predicate function to determine if the MetricViewField is invalid
-            </param>
-            <returns>a validation rule for use in a validator</returns>
-        </member>
-        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRuleForField(System.String,System.String,System.String,System.Func{TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.Field,System.Boolean},System.String)">
-            <inheritdoc cref="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRuleForField(System.String,System.String,System.String,System.Func{TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.Field,System.Boolean})" />
-            <param name="minVersion">Minimum spec version this rule applies to (e.g. "1.1")</param>
-        </member>
-        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRuleForMeasure(System.String,System.String,System.String,System.Func{TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.Measure,System.Boolean})">
-            <summary>
-                Create a validation rule for MetricViewMeasure objects
-            </summary>
-            <param name="name">name of the rule</param>
-            <param name="category">category for the rule (you can use any text)</param>
-            <param name="message">
-                the message returned in the error if the MetricViewMeasure is invalid
-            </param>
-            <param name="isInvalid">
-                a predicate function to determine if the MetricViewMeasure is invalid
-            </param>
-            <returns>a validation rule for use in a validator</returns>
-        </member>
-        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRuleForMeasure(System.String,System.String,System.String,System.Func{TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.Measure,System.Boolean},System.String)">
-            <inheritdoc cref="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.MakeValidationRuleForMeasure(System.String,System.String,System.String,System.Func{TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.Measure,System.Boolean})" />
-            <param name="minVersion">Minimum spec version this rule applies to (e.g. "1.1")</param>
-        </member>
-        <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.ToTabularModel(TabularEditor.TOMWrapper.Model,TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.View,System.String,System.String,System.Collections.Generic.List{TabularEditor.SemanticBridge.Orchestration.DiagnosticMessage}@,System.Boolean,System.String)">
-            <summary>
-                Companion to <see cref="M:TabularEditor.SemanticBridge.Platforms.Databricks.MetricViews.ToTabularModel(TabularEditor.TOMWrapper.Model,TabularEditor.SemanticBridge.Platforms.Databricks.MetricView.View,System.String,System.String,System.Collections.Generic.List{TabularEditor.SemanticBridge.Orchestration.DiagnosticMessage}@,System.Boolean,System.String)" /> that routes through the
-                <c>AbstractModel.Next</c> visitor pipeline. Same return contract and
-                diagnostic semantics; the two coexist while the new pipeline is
-                completed.
             </summary>
         </member>
         <member name="T:TabularEditor.SemanticBridge.Platforms.Databricks.Sql.Ast">
@@ -5087,6 +5087,9 @@
         <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.Sql.SqlExpression.ColumnRef.Unqualified.Accept``1(TabularEditor.SemanticBridge.Platforms.Databricks.Sql.ISqlExpressionVisitor{``0})">
             <inheritdoc />
         </member>
+        <member name="P:TabularEditor.SemanticBridge.Platforms.Databricks.Sql.SqlExpression.ColumnRef.Unqualified.Qualifiers">
+            <inheritdoc />
+        </member>
         <member name="T:TabularEditor.SemanticBridge.Platforms.Databricks.Sql.SqlExpression.ColumnRef.Qualified">
             <summary>
                 A qualified SQL column name: one or more dotted qualifiers
@@ -5121,6 +5124,15 @@
         <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.Sql.SqlExpression.ColumnRef.EquivalentTo(TabularEditor.SemanticBridge.Platforms.Databricks.Sql.SqlExpression.ColumnRef)">
             <summary>
                 Case-insensitive equivalence check on the identifier values.
+            </summary>
+        </member>
+        <member name="P:TabularEditor.SemanticBridge.Platforms.Databricks.Sql.SqlExpression.ColumnRef.Qualifiers">
+            <summary>
+                The dotted qualifiers preceding <see cref="P:TabularEditor.SemanticBridge.Platforms.Databricks.Sql.SqlExpression.ColumnRef.Column" />, in source
+                order — empty for an unqualified ref, one or more for a qualified
+                one, the last being the column's immediate parent. Declared here
+                so a consumer walking <see cref="M:TabularEditor.SemanticBridge.Platforms.Databricks.Sql.SqlExpression.DescendantsAndSelf" /> can read
+                the chain off any <see cref="T:TabularEditor.SemanticBridge.Platforms.Databricks.Sql.SqlExpression.ColumnRef" /> without a type test.
             </summary>
         </member>
         <member name="M:TabularEditor.SemanticBridge.Platforms.Databricks.Sql.SqlExpression.ColumnRef.TableOrDefault(System.String)">

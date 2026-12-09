@@ -8,7 +8,7 @@ This section contains troubleshooting guides and solutions for common issues.
 - @proxy-settings - Proxy setting issues
 - @locale-not-supported - Locale Not Supported
 - @calendar-blank-value - Calendar function blank date error
-- @direct-lake-entity-updates-reverting - Entity Name Changes Revert in Direct Lake Models
+- @direct-lake-entity-updates-reverting - Renamed tables and columns revert in Direct Lake models
 - @azure-openai-connection-errors - AI Assistant connection failures when using Azure OpenAI
 - @composite-model-measure-formatting - Measure format properties in composite models
 - @databricks-column-comments-length - Column comment length error when importing from Databricks

@@ -2,7 +2,7 @@
 uid: direct-lake-guidance
 title: Direct Lake Guidance
 author: Morten Lønskov
-updated: 2026-11-12
+updated: 2026-12-07
 applies_to:
   products:
     - product: Tabular Editor 2
@@ -158,7 +158,8 @@ A [OneLake shortcut](https://learn.microsoft.com/fabric/onelake/onelake-shortcut
 2. In the @tom-explorer-view, right-click the original table, select **Duplicate** and rename the copy.
 3. Expand **Partitions** under the copy, select its entity partition and set **Entity Name** in the @properties-view to the shortcut name.
 4. Select the copy and set **Source Lineage Tag** to the shortcut name, in the same format as the value on the original table. If the original table has `[dbo].[d_date]`, enter `[dbo].[d_date_ship]`.
-5. Save the model.
+5. Expand **Changed Properties** under **Metadata** on the copy and select the check box next to `Name`. See @direct-lake-entity-updates-reverting.
+6. Save the model.
 
 The columns of the copy keep their `SourceColumn` and `SourceLineageTag` values, which match the columns of the shortcut. **Duplicate** copies the measures of the original table under new names. Delete the measures the role table doesn't need.
 
