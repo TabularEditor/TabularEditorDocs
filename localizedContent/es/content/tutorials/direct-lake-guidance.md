@@ -2,7 +2,7 @@
 uid: direct-lake-guidance
 title: Guía de Direct Lake
 author: Morten Lønskov
-updated: 2026-11-12
+updated: 2026-12-07
 applies_to:
   products:
     - product: Tabular Editor 2
@@ -159,7 +159,8 @@ Un [acceso directo de OneLake](https://learn.microsoft.com/fabric/onelake/onelak
 2. En la @tom-explorer-view, haga clic con el botón derecho en la tabla original, seleccione **Duplicar** y cambie el nombre de la copia.
 3. Expanda **Particiones** bajo la copia, seleccione su partición de entidad y establezca **Nombre de entidad** en la @properties-view con el nombre del acceso directo.
 4. Seleccione la copia y establezca **Etiqueta de linaje de origen** con el nombre del acceso directo, en el mismo formato que el valor de la tabla original. Si la tabla original tiene `[dbo].[d_date]`, introduzca `[dbo].[d_date_ship]`.
-5. Guarde el modelo.
+5. Expande **Propiedades modificadas** en **Metadatos** en la copia y marca la casilla junto a `Name`. Consulta @direct-lake-entity-updates-reverting.
+6. Guarde el modelo.
 
 Las columnas de la copia conservan sus valores `SourceColumn` y `SourceLineageTag`, que coinciden con las columnas del acceso directo. **Duplicar** copia las medidas de la tabla original con nuevos nombres. Elimine las medidas que la tabla de roles no necesita.
 

@@ -2,7 +2,7 @@
 uid: object-properties-partitions
 title: Propiedades de la partición
 author: Jeroen ter Heerdt
-updated: 2026-11-13
+updated: 2026-12-07
 applies_to:
   products:
     - product: Tabular Editor 2
@@ -233,7 +233,7 @@ El nombre del objeto de origen que lee la partición; por ejemplo, la tabla Delt
 
 <!-- TODO (not verifiable from TE3 source): whether Entity Name is case-sensitive for Direct Lake. -->
 
-Si los cambios que haces en `EntityName` se revierten después de actualizar el modelo en Power BI, consulta @direct-lake-entity-updates-reverting.
+Para hacer que una tabla apunte a otra tabla de origen, o si las tablas cuyo nombre se ha cambiado se revierten después de una actualización del esquema en Power BI, consulta @direct-lake-entity-updates-reverting.
 
 ### Origen de la expresión
 

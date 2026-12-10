@@ -2,7 +2,7 @@
 uid: object-properties-partitions
 title: 分区属性
 author: Jeroen ter Heerdt
-updated: 2026-11-13
+updated: 2026-12-07
 applies_to:
   products:
     - product: Tabular Editor 2
@@ -233,7 +233,7 @@ in
 
 <!-- TODO (not verifiable from TE3 source): whether Entity Name is case-sensitive for Direct Lake. -->
 
-如果你在 Power BI 中刷新模型后，对 `EntityName` 的更改被还原，见 @direct-lake-entity-updates-reverting。
+要将表指向另一个源表，或者如果重命名的表在 Power BI 中刷新架构后被还原，请参阅 @direct-lake-entity-updates-reverting。
 
 ### 表达式来源
 

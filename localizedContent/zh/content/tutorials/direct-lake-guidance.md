@@ -2,7 +2,7 @@
 uid: direct-lake-guidance
 title: Direct Lake 指南
 author: Morten Lønskov
-updated: 2026-11-12
+updated: 2026-12-07
 applies_to:
   products:
     - product: Tabular Editor 2
@@ -159,7 +159,8 @@ Microsoft 在[Power BI 语义模型的沿袭标签](https://learn.microsoft.com/
 2. 在 @tom-explorer-view 中，右键单击原始表，选择**复制**并重命名副本。
 3. 展开副本下的**分区**，选择其实体分区，并将@properties-view中的**实体名称**设置为快捷方式名称。
 4. 选择副本，并将**源血统标签**设置为快捷方式名称，其格式与原始表上的值相同。如果原始表具有`[dbo].[d_date]`，请输入`[dbo].[d_date_ship]`。
-5. 保存模型。
+5. 在副本的 **元数据** 下展开 **已更改的属性**，然后选中 `Name` 旁边的复选框。参见 @direct-lake-entity-updates-reverting。
+6. 保存模型。
 
 副本的列保留其 `SourceColumn` 和 `SourceLineageTag` 值，这些值与快捷方式的列相匹配。**复制**将原始表的度量值以新名称进行复制。删除角色表不需要的度量值。
 

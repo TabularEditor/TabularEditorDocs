@@ -2,7 +2,7 @@
 uid: object-properties-common
 title: Propiedades comunes
 author: Jeroen ter Heerdt
-updated: 2026-11-13
+updated: 2026-12-07
 applies_to:
   products:
     - product: Tabular Editor 2
@@ -88,6 +88,8 @@ En un C# Script, usa `GetExtendedProperty` y `SetExtendedProperty`.
 Los nombres de las propiedades que modificaste en un objeto que viene de otra fuente, como una tabla de un modelo compuesto o un objeto que genera Power BI. Cuando el motor sincroniza el objeto desde su origen, no sobrescribe las propiedades de esta lista.
 
 Tabular Editor 3 no agrega entradas a esta lista. Cuando cambies una propiedad de este tipo, agrega tú mismo su nombre. Escribe una lista de nombres de propiedades TOM separados por comas, por ejemplo `Name,FormatString`, o expande la propiedad y activa la casilla situada junto al nombre de una propiedad. Los duplicados y los nombres que no son propiedades del objeto se ignoran. La lista expandida siempre incluye `Name`, además de las propiedades que ya están en la lista. Para vaciar la lista, haz clic con el botón derecho en la propiedad y selecciona **Borrar propiedades modificadas**.
+
+Para obtener información sobre las tablas y columnas Direct Lake a las que se ha cambiado el nombre, consulta @direct-lake-entity-updates-reverting.
 
 ### Identificador DAX
 

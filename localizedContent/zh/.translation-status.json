@@ -1418,8 +1418,8 @@
       "status": "translated"
     },
     "references/object-properties/common-properties.md": {
-      "sourceHash": "sha256:bfe33d3f676df645c3acc1bf29a983b0ab23c43ddf3f58d6b7777c2a1f432053",
-      "sourceBlob": "8e7a9f84a31454d097ee6b40e44831b7a6fd4cf8",
+      "sourceHash": "sha256:d1f8fc23a210a3c66cef3a3f4b177c66c38be645083955d3ddce9ead445eb109",
+      "sourceBlob": "fd2ca4ad7ec00cf797165f0bd05145427e52102c",
       "status": "translated"
     },
     "references/object-properties/data-sources.md": {
@@ -1453,8 +1453,8 @@
       "status": "translated"
     },
     "references/object-properties/partitions.md": {
-      "sourceHash": "sha256:2e42e6b703ed4d76143f6fdd14894d96602f0277a5aca259b94f6bad36d3ba10",
-      "sourceBlob": "5f20cdcce8aec60370bbac4af29182f89e54ec12",
+      "sourceHash": "sha256:61a570fee46b56b315e140c24715aa23a19206cdb920d789138b948d748b91f9",
+      "sourceBlob": "39c24a022cc7442df0b17595da360a3af3e55098",
       "status": "translated"
     },
     "references/object-properties/perspectives-cultures.md": {
@@ -2063,13 +2063,13 @@
       "status": "translated"
     },
     "troubleshooting/direct-lake-entity-updates-reverting.md": {
-      "sourceHash": "sha256:aab510b71ae2d9128c2c1fc565e2e3a3bee5cf2e568fc57aa33a8710b1f650cc",
-      "sourceBlob": "164e251bce171b4e59ff7a4fe13b4d6d3bf1502d",
+      "sourceHash": "sha256:0577cf1421447d3d4de85c9628c72c23b31a5c62c8de6c3ccf74a2985c11d40e",
+      "sourceBlob": "13e27f9e010e49e23d62f03b5ff7ec2981c8c14f",
       "status": "translated"
     },
     "troubleshooting/index.md": {
-      "sourceHash": "sha256:201e48fac8aefa81c9dbcf119fc81fc8783ecc822ec5bcf4dd6fc464b8c15393",
-      "sourceBlob": "a7a225176ee2b15c7abaf6c3e3747e14f8dd92df",
+      "sourceHash": "sha256:c0cc73d9265d2188f5e724f3266a88693902faabc63139ac0789566d64cd529c",
+      "sourceBlob": "c2b50b633b4b2bc4e8dbdf009cfd00d3d4fe5603",
       "status": "translated"
     },
     "troubleshooting/licensing-activation.md": {
@@ -2133,8 +2133,8 @@
       "status": "translated"
     },
     "tutorials/direct-lake-guidance.md": {
-      "sourceHash": "sha256:90b251ae9e32cdc13795b099743a707f4bb9659fd6f7cf38d63c03c1b84b852e",
-      "sourceBlob": "294bfeede86013e02591d13f304432f93008250f",
+      "sourceHash": "sha256:13c556591c921b10f7f3e7ec758347744bcdc3b40bee97452e0d32a1235267ed",
+      "sourceBlob": "4e32ad5d2db6db809fa42812c77b5c82b5c20045",
       "status": "translated"
     },
     "tutorials/importing-tables.md": {

@@ -8,7 +8,7 @@ Esta sección contiene guías de solución de problemas y soluciones para incide
 - @proxy-settings - Problemas de configuración del proxy
 - @locale-not-supported - Configuración regional no compatible
 - @calendar-blank-value - Error de fecha en blanco en la función Calendar
-- @direct-lake-entity-updates-reverting - Los cambios en los nombres de las entidades se revierten en los modelos Direct Lake
+- @direct-lake-entity-updates-reverting - Las tablas y columnas cuyo nombre se ha cambiado se revierten en los modelos Direct Lake
 - @azure-openai-connection-errors - Fallos de conexión del Asistente de IA al usar Azure OpenAI
 - @composite-model-measure-formatting - Propiedades de formato de medida en modelos compuestos
 - @databricks-column-comments-length - Error de longitud en los comentarios de columna al importar desde Databricks

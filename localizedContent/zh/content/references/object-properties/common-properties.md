@@ -2,7 +2,7 @@
 uid: object-properties-common
 title: 通用属性
 author: Jeroen ter Heerdt
-updated: 2026-11-13
+updated: 2026-12-07
 applies_to:
   products:
     - product: Tabular Editor 2
@@ -88,6 +88,8 @@ BPA 规则 @kb.bpa-hide-foreign-keys 会标记关系中“多”侧的可见列�
 你在来自其他来源的对象上更改过的属性名称，例如复合模型中的表，或 Power BI 生成的对象。当引擎从源同步该对象时，不会覆盖此列表中的属性。
 
 Tabular Editor 3 不会向此列表添加条目。更改这类属性时，需要你手动添加其名称。输入以逗号分隔的 TOM 属性名称列表，例如 `Name,FormatString`；或者展开该属性，并选中属性名称旁边的复选框。重复项以及不是该对象属性的名称都会被忽略。展开后的列表始终包含 `Name`，以及列表中已有的属性。要清空该列表，右键单击该属性，然后选择 **清除已更改的属性**。
+
+有关已重命名的 Direct Lake 表和列，请参阅 @direct-lake-entity-updates-reverting。
 
 ### DAX 标识符
 
