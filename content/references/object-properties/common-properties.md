@@ -2,7 +2,7 @@
 uid: object-properties-common
 title: Common properties
 author: Jeroen ter Heerdt
-updated: 2026-12-07
+updated: 2026-12-10
 applies_to:
   products:
     - product: Tabular Editor 2
@@ -81,7 +81,7 @@ In a C# script, use `GetExtendedProperty` and `SetExtendedProperty`.
 ### Changed Properties
 `ChangedPropertiesCollection` · collection · Metadata
 
-The names of the properties that you changed on an object that comes from another source, such as a table in a composite model or an object that Power BI generates. When the engine synchronizes the object from its source, it doesn't overwrite the properties in this list.
+The names of the properties that you changed on an object that comes from another source, such as a table in a composite model or a Direct Lake table. When Power BI synchronizes the model schema with the source, it doesn't overwrite the properties in this list. Power BI Desktop and web modeling add a property here when you change it. Each entry is the TOM property name with its exact casing, for example `Name`, `FormatString` or `IsHidden`: Power BI ignores an entry with other casing.
 
 Tabular Editor 3 doesn't add entries to this list. When you change such a property, add its name yourself. Type a comma-separated list of TOM property names, for example `Name,FormatString`, or expand the property and select the check box next to a property name. Duplicates and names that aren't properties of the object are ignored. The expanded list always includes `Name`, plus the properties already in the list. To empty the list, right-click the property and select **Clear Changed Properties**.
 
@@ -138,7 +138,9 @@ Power BI Desktop assigns lineage tags automatically. Don't change or copy them: 
 
 The lineage tag of the object that this object comes from. Models built on top of another source, such as a composite model or a Direct Lake model, use it to link the object to the source column or table. For Direct Lake, it holds the name of the source column or table in the lakehouse or warehouse.
 
-Tabular Editor 3 sets `SourceLineageTag` when you import Direct Lake tables, and on the columns it adds when you update the table schema of a Direct Lake model. On a table, the value is the schema and name of the source table, for example `[dbo].[Sales]`, or `[Sales]` when the source doesn't use schemas. On a column, the value is the name of the source column.
+On a Direct Lake table, Power BI expects the schema and name of the source table with the casing of the source, for example `[dbo].[Sales]`. A Lakehouse without schemas uses `[dbo]`. On a Direct Lake column, the value is the name of the source column. In a composite model, the value is the `LineageTag` of the object in the source model.
+
+Tabular Editor 3 sets `SourceLineageTag` when you import Direct Lake tables, and on the columns it adds when you update the table schema of a Direct Lake model. For a table from a Lakehouse without schemas, Tabular Editor 3 sets the table name without a schema, for example `[Sales]`, and a schema refresh in Power BI doesn't match that value. See @direct-lake-entity-updates-reverting.
 
 ## Translations, Perspectives, Security
 
