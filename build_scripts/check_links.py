@@ -175,7 +175,9 @@ _SKIP_SCHEMES = ("mailto:", "tel:", "javascript:", "data:")
 
 # API endpoints and the like that are documented in the docs but are not pages meant to be fetched. The `api.`
 # heuristic covers most (api.openai.com, *.api.daxoptimizer.com, ...); add other non-gettable hosts explicitly.
-_UNCHECKED_HOSTS: set[str] = set()
+# cdn.tabulareditor.com is skipped for now: it 429s an IP after ~100 requests a minute and the ~500 installer links
+# in the release notes push this job past its timeout.
+_UNCHECKED_HOSTS: set[str] = {"cdn.tabulareditor.com"}
 
 # Any hosts where we observe 429s when we use `stats` get a lower max for
 # in-flight requests. Try to be a good citizen of the web.
