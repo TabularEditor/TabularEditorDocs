@@ -1,8 +1,8 @@
 ---
 uid: direct-lake-entity-updates-reverting
-title: Direct Lake 模型中的实体名称更改会被还原
+title: Direct Lake 模型中已重命名的表和列会被还原
 author: Morten Lønskov
-updated: 2025-10-14
+updated: 2026-12-10
 applies_to:
   products:
     - product: Tabular Editor 2
@@ -16,310 +16,69 @@ applies_to:
         - edition: Enterprise
           full: true
 ---
+# Direct Lake 模型中已重命名的表和列会被还原
 
-# Direct Lake 模型中的实体名称更改会被还原
-
-在 Tabular Editor 3 中编辑 Direct Lake 表分区的 `EntityName` 后，模型在 Power BI 中重新加载时可能会恢复为原始名称。这种情况往往看起来像是 TE3 没有保存更改，但其实这是因为 Power BI 在刷新期间解释 Direct Lake 元数据的方式。
-
----
+Power BI 中的架构刷新会将 Direct Lake 语义模型与其 Lakehouse 或 Warehouse 同步。除非 `Name` 位于表的 [已更改属性](xref:object-properties-common#changed-properties) 中，否则它会将重命名的表恢复为其源表的名称，并且它会替换 [源血统标签](xref:object-properties-common#source-lineage-tag) 与源中的对象不匹配的每个表或列。
 
 ## 症状
 
-- 表的元数据更改在 TE3 中可见，但在 Power BI 中刷新模型后会被还原。
-- 被还原的是 Direct Lake 表，这些表的元数据是在 Power BI 之外修改的。
-- 刷新操作不会报出明确错误，但已重命名的对象会恢复为原始名称。
+- 在 Power BI 中刷新架构后，您在 Tabular Editor 3 中重命名的表又恢复为源 Delta 表的名称。
+- 架构刷新后，您重命名的列又恢复为源列的名称，且使用该列的度量值、关系和报表可视化对象显示错误。
+- 在 Web 建模中，**编辑表**显示模型中的某个表未选中，并且**确认**会将该表从模型中移除。
+- 在 Power BI Desktop 实时编辑中，**刷新 > 架构**失败，并提示“加载到模型时发生错误”。错误详情显示“在源架构中未找到具有源血统标签“[Sales]”的所选 Direct Lake 表。”
 
----
+## 原因
 
-## 根本原因
+当您在 Web 建模中选择**编辑表 > 确认**或**刷新 > 架构**，或在 Power BI Desktop 实时编辑中选择**刷新 > 架构**时，系统会运行架构刷新。数据刷新、XMLA 刷新和计划刷新不会同步架构。Microsoft 在[Power BI 语义模型的 Lineage tag](https://learn.microsoft.com/analysis-services/tom/lineage-tags-for-power-bi-semantic-models)中介绍了 Lineage 属性。
 
-Power BI 通过 `SourceLineageTag` 属性将 Direct Lake 表与其来源绑定。当该标记与当前分区的 `EntityName` 不匹配时，Power BI 会认为该表应与原始数据源保持同步，并恢复先前的元数据。 Direct Lake 分区还要求通过 `ChangedProperties` 集合记录有意做出的更改；否则，Power BI 会忽略在服务外所做的手动编辑。
+架构刷新通过 `SourceLineageTag` 将每个表和列与源匹配：
 
----
+| 对象 | 源 Lineage 标签匹配 | 源 Lineage 标签不匹配 |
+|---|---|---|
+| 表格 | 表格将获取源表名，除非 `Name` 位于**已更改的属性**中。| Web 建模将移除该表。Power BI Desktop 实时编辑导致架构刷新失败。|
+| 列 | 该列保留其名称。| 该列被删除，并添加了具有源列名称的新列。|
+
+对于表，Power BI 需要源表的架构和名称，并采用源的大小写，例如 `[dbo].[Sales]`。没有架构的 Lakehouse 使用 `[dbo]`。对于列，Power BI 需要源列的名称。
+
+当您重命名对象时，Tabular Editor 3 不会将条目添加到**已更改属性**。当你从不含架构的 Lakehouse 导入表时，Tabular Editor 3 会将 `SourceLineageTag` 设置为不含架构的表名，例如 `[Sales]`，而 Power BI 不会匹配该值。
 
 ## 解决步骤
 
-1. **打开表分区。** 对于每个 Direct Lake 表，编辑关联的 `EntityName`。
-2. **同步分区详细信息。**
-   - 将表的 `SourceLineageTag` 设置为与新的 `EntityName` 完全一致。
-   - 在表的 `ChangedProperties` 集合中将 `Name` 属性设置为 true，以便 Power BI 将重命名视为有意更改。
-3. **在 TE3 中保存模型。**
-4. **在 Power BI 中刷新受影响的表（或整个模型）。**
-   这些名称现在应能保持不变。
+1. 在 @tom-explorer-view 中选择每个已重命名的表。在 @properties-view 中，展开 **元数据** 下的 **已更改属性**，然后选中 `Name` 旁边的复选框。在选择了多个对象的情况下，无法编辑**已更改的属性**。
+2. 选择每个表，并检查 **Source Lineage Tag** 是否包含其源表的架构和名称，例如 `[dbo].[Sales]`。当 Lakehouse 不使用架构时，请使用 `[dbo]`。
+3. 检查每个列上的**源血统标签**是否与**源列**具有相同的值。
+4. 在 Power BI 中进行下一次架构刷新之前，请保存模型。
 
----
+要更新多个表和列，请在执行步骤 4 之前，运行[使用脚本修复已重命名的表和 Lineage tag](#fix-renamed-tables-and-lineage-tags-with-a-script)中的脚本。
 
-## 重要说明
+如果架构刷新已替换列，则模型将具有使用源名称的新列。重命名新列，并修复使用旧列的度量值、关系和报表可视化对象。
 
-- 重命名表时，TE3 不会自动更新 `SourceLineageTag`。务必手动确保该标记保持一致。
-- 只有 Direct Lake 表（以及其他复合表）才需要 `ChangedProperties` 标志；传统的导入模式模型不需要它。
-- 这些行为源自 Power BI 的元数据同步规则，而不是 TE3 的存储机制。
+## 将表指向另一个源表
 
-## 使用 C# 自动化批量更新
+当 Direct Lake 表读取其他 Delta 表（例如 OneLake 快捷方式）时，请同时更改以下属性：
 
-需要调整多个 Direct Lake 表时，可以运行以下 TE3 脚本。它会提示输入新的实体名称，更新每个选定的表，同步 `SourceLineageTag`，并标记已更改的元数据。
+1. 展开该表下的 **Partitions**，选择其实体分区，并将 **Entity Name** 设置为新源表的名称。
+2. 选择该表，并将 **Source Lineage Tag** 设置为新源表名，格式与当前值相同。如果该表具有 `[dbo].[d_date]`，请输入 `[dbo].[d_date_ship]`。
+3. 如果模型中的表名与新源表名不同，请在**已更改属性**下选择`Name`。
+4. 保存模型。
 
-> **在 TE3 中使用：** 选择相关的 Direct Lake 表，打开 **C# Script** 窗口，粘贴脚本并运行。
+列保留其 `SourceColumn` 和 `SourceLineageTag` 值。如果新源表具有其他列名，请将每个列上的两个属性都设置为新列名。[每个角色一个快捷方式](xref:direct-lake-guidance#one-shortcut-per-role) 使用这些步骤处理角色扮演维度。
+
+## 使用脚本修复重命名的表和 Lineage tag
+
+下面的脚本在模型的 Direct Lake 表上运行。它会将 `Name` 添加到名称与其分区 `EntityName` 不同的每个表的 **Changed Properties** 中，将每个表的 `SourceLineageTag` 设置为其源表的 schema 和名称，并将每个列的 `SourceLineageTag` 设置为其 `SourceColumn`。
 
 ```csharp
-// -------- Namespaces --------
-using System;
-using System.Linq;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Windows.Forms;
-using TW = TabularEditor.TOMWrapper;
-
-// -------- Guard: need tables selected --------
-var tables = Selected.Tables.ToList();
-if (tables.Count == 0)
+foreach (var t in Model.Tables)
 {
-    Warning("Select one or more tables first.");
-    return;
-}
-
-// -------- Build editable rows from selected tables --------
-var candidates = tables
-    .Select(table => new { Table = table, Partition = table.Partitions.OfType<TW.EntityPartition>().FirstOrDefault() })
-    .ToList();
-
-foreach (var skipped in candidates.Where(c => c.Partition == null))
-{
-    Warning($"Skipping '{skipped.Table.Name}': no Entity partition.");
-}
-
-var rows = new BindingList<EntityEditRow>(
-    candidates
-        .Where(c => c.Partition != null)
-        .Select(c => new EntityEditRow(c.Table, c.Partition))
-        .ToList());
-
-if (rows.Count == 0)
-{
-    Warning("No selected tables have an Entity partition. Nothing to edit.");
-    return;
-}
-
-// -------- Show batch dialog --------
-using (var dialog = new BatchEntityEditor(rows))
-{
-    if (dialog.ShowDialog() != DialogResult.OK)
-    {
-        Info("Cancelled. No changes applied.");
-        return;
-    }
-}
-
-// -------- Apply changes --------
-const string ExtendedPropertyName = "Changed Property Name";
-var updated = 0;
-
-foreach (var row in rows)
-{
-    try
-    {
-        if (!row.ApplyChanges(ExtendedPropertyName, Warning))
-            continue;
-
-        updated++;
-        Output($"Updated '{row.TableName}': Entity='{row.CurrentEntity}', Partition='{row.Partition.Name}', SourceLineageTag='{row.CurrentEntity}'.");
-    }
-    catch (Exception ex)
-    {
-        Error($"Failed on '{row.TableName}': {ex.Message}");
-    }
-}
-
-Info($"Done. {updated} table(s) updated.");
-
-
-// ====================== Support types / UI ======================
-public class EntityEditRow
-{
-    public EntityEditRow(TW.Table table, TW.EntityPartition partition)
-    {
-        Table = table ?? throw new ArgumentNullException(nameof(table));
-        Partition = partition ?? throw new ArgumentNullException(nameof(partition));
-
-        CurrentEntity = partition.EntityName ?? string.Empty;
-        NewEntity = CurrentEntity;
-    }
-
-    [Browsable(false)]
-    public TW.Table Table { get; }
-
-    [Browsable(false)]
-    public TW.EntityPartition Partition { get; }
-
-    public string TableName => Table.Name;
-    public string CurrentEntity { get; private set; }
-    public string NewEntity { get; set; }
-
-    public bool ApplyChanges(string extendedPropertyName, Action<string> warn)
-    {
-        var target = NewEntity ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(target) ||
-            string.Equals(target, CurrentEntity, StringComparison.Ordinal))
-        {
-            return false;
-        }
-
-        Partition.EntityName = target;
-
-        if (!string.Equals(Partition.Name, target, StringComparison.Ordinal))
-        {
-            var nameConflict = Table.Partitions
-                .Where(p => !ReferenceEquals(p, Partition))
-                .Any(p => string.Equals(p.Name, target, StringComparison.Ordinal));
-
-            if (nameConflict)
-            {
-                warn?.Invoke($"Partition rename skipped for '{TableName}': another partition already named '{target}'.");
-            }
-            else
-            {
-                try
-                {
-                    Partition.Name = target;
-                }
-                catch (Exception ex)
-                {
-                    warn?.Invoke($"Partition rename failed for '{TableName}': {ex.Message}");
-                }
-            }
-        }
-
-        try
-        {
-            Table.SourceLineageTag = target;
-        }
-        catch (Exception ex)
-        {
-            warn?.Invoke($"SourceLineageTag not set on '{TableName}': {ex.Message}");
-        }
-
-        Table.SetExtendedProperty(extendedPropertyName, "true", TW.ExtendedPropertyType.String);
-        CurrentEntity = target;
-        return true;
-    }
-}
-
-public class BatchEntityEditor : Form
-{
-    private readonly BindingList<EntityEditRow> rows;
-    private DataGridView grid;
-
-    public BatchEntityEditor(BindingList<EntityEditRow> rows)
-    {
-        this.rows = rows ?? throw new ArgumentNullException(nameof(rows));
-        BuildUi();
-    }
-
-    private void BuildUi()
-    {
-        Text = "Edit Entity names for selected tables";
-        TopMost = true;
-        ShowInTaskbar = false;
-        StartPosition = FormStartPosition.CenterScreen;
-        AutoScaleMode = AutoScaleMode.Dpi;
-        Font = new System.Drawing.Font("Segoe UI", 9F);
-        Width = 900;
-        Height = 600;
-        MinimumSize = new System.Drawing.Size(820, 500);
-        FormBorderStyle = FormBorderStyle.Sizable;
-
-        var root = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 1,
-            RowCount = 3,
-            Padding = new Padding(10)
-        };
-        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
-        root.RowStyles.Add(new RowStyle(SizeType.Absolute, 56f));
-        Controls.Add(root);
-
-        root.Controls.Add(new Label
-        {
-            Text = "Edit the Entity name for each table. Leave 'New Entity' unchanged to skip.",
-            AutoSize = true,
-            Dock = DockStyle.Fill,
-            Padding = new Padding(0, 0, 0, 6)
-        }, 0, 0);
-
-        grid = new DataGridView
-        {
-            Dock = DockStyle.Fill,
-            AutoGenerateColumns = false,
-            AllowUserToAddRows = false,
-            AllowUserToDeleteRows = false,
-            ReadOnly = false,
-            RowHeadersVisible = false,
-            SelectionMode = DataGridViewSelectionMode.FullRowSelect,
-            ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize,
-            AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill
-        };
-
-        grid.Columns.AddRange(
-            new DataGridViewTextBoxColumn
-            {
-                DataPropertyName = nameof(EntityEditRow.TableName),
-                HeaderText = "Table",
-                ReadOnly = true,
-                FillWeight = 28
-            },
-            new DataGridViewTextBoxColumn
-            {
-                DataPropertyName = nameof(EntityEditRow.CurrentEntity),
-                HeaderText = "Current Entity",
-                ReadOnly = true,
-                FillWeight = 36
-            },
-            new DataGridViewTextBoxColumn
-            {
-                DataPropertyName = nameof(EntityEditRow.NewEntity),
-                HeaderText = "New Entity",
-                FillWeight = 36
-            });
-
-        grid.DataSource = rows;
-        root.Controls.Add(grid, 0, 1);
-
-        var buttons = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            FlowDirection = FlowDirection.RightToLeft,
-            WrapContents = false,
-            Padding = new Padding(0)
-        };
-
-        var ok = new Button { Text = "OK", DialogResult = DialogResult.OK, AutoSize = true, Height = 32, Width = 110, Margin = new Padding(8, 8, 0, 8) };
-        var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, AutoSize = true, Height = 32, Width = 110, Margin = new Padding(8, 8, 8, 8) };
-
-        buttons.Controls.Add(ok);
-        buttons.Controls.Add(cancel);
-
-        AcceptButton = ok;
-        CancelButton = cancel;
-        root.Controls.Add(buttons, 0, 2);
-
-        Shown += (_, _) =>
-        {
-            grid.ClearSelection();
-            if (grid.Rows.Count > 0)
-            {
-                grid.CurrentCell = grid.Rows[0].Cells[2];
-                grid.BeginEdit(true);
-            }
-        };
-    }
+    var entity = t.Partitions.OfType<EntityPartition>().FirstOrDefault(p => p.Mode == ModeType.DirectLake);
+    if (entity == null) continue;
+    var schema = string.IsNullOrEmpty(entity.SchemaName) ? "dbo" : entity.SchemaName;
+    t.SourceLineageTag = $"[{schema}].[{entity.EntityName}]";
+    if (t.Name != entity.EntityName) t.ChangedPropertiesCollection["Name"] = true;
+    foreach (var c in t.DataColumns)
+        c.SourceLineageTag = c.SourceColumn;
 }
 ```
 
-> [!NOTE]
-> 该脚本使用 LLM 进行 Code Assist 生成，但已由 Tabular Editor 团队测试。
-
-运行该脚本时，只会更新获得新实体名称的表。脚本运行结束后，检查更改、保存模型，并在 Power BI 中刷新，以确认元数据能够持久保留。
-
-最后，在从 Power BI 刷新之前，打开每个已更新的分区，并验证 `ChangedProperties` 集合中包含 `Name`。
+在新 **C# Script** 窗口中运行脚本，或者将其保存为以 **模型** 为上下文的[宏](xref:macros)，然后在保存模型之前运行。有关如何运行脚本的信息，请参阅 @csharp-scripts。

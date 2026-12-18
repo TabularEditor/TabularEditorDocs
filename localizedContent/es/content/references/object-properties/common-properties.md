@@ -2,7 +2,7 @@
 uid: object-properties-common
 title: Propiedades comunes
 author: Jeroen ter Heerdt
-updated: 2026-10-05
+updated: 2026-12-10
 applies_to:
   products:
     - product: Tabular Editor 2
@@ -27,11 +27,12 @@ SUMMARY: Properties that most objects in a semantic model share, such as Name, D
 
 Las propiedades de esta página aparecen en muchos tipos de objetos y funcionan igual en todos los objetos que las tienen. Cada entrada indica el nombre de la propiedad en el Tabular Object Model (TOM), su tipo y su categoría. Las páginas específicas de cada objeto enlazan a estas entradas. Para las demás páginas, consulta @object-properties.
 
-## Básico
+Una propiedad de esta página puede ser una [propiedad básica](xref:object-properties#basic-properties) para un tipo de objeto y no para otro. Por ejemplo, `Name` es una propiedad básica de una medida, pero no de una relación. La lista **Propiedades comunes** de la página de cada objeto indica las propiedades básicas de ese objeto con **Básica**.
+
+## General
 
 ### Nombre
-
-`Name` · string · Básico
+`Name` · cadena · General
 
 El nombre del objeto. DAX hace referencia a tablas, columnas, medidas, jerarquías y funciones definidas por el usuario por su nombre. Los nombres deben ser únicos entre elementos del mismo nivel, por lo que dos medidas no pueden compartir un nombre. En la mayoría de los modelos, una medida tampoco puede compartir nombre con ninguna columna (consulta `ForceUniqueNames` en @object-properties-model). Un KPI o un grupo de cálculo no tiene nombre propio y toma su nombre del objeto al que pertenece.
 
@@ -40,8 +41,7 @@ Cuando la **Corrección de fórmulas** está habilitada en **Herramientas > Pref
 Para cambiar el nombre de muchos objetos a la vez, selecciónalos en el **Explorador TOM** y usa el renombrado por lotes, que admite expresiones regulares. Consulta @duplicate-and-batch. Las reglas del Best Practice Analyzer (BPA) @kb.bpa-trim-object-names y @kb.bpa-avoid-invalid-characters-names señalan los nombres con espacios al principio o al final, así como los nombres con caracteres de control.
 
 ### Descripción
-
-`Description` · string · Básico
+`Description` · cadena · General
 
 Texto libre que explica para qué sirve el objeto. Power BI muestra la descripción como información sobre herramientas en el panel **Datos**. La lista de campos de la tabla dinámica de Excel no muestra descripciones. Para traducir descripciones, usa `TranslatedDescriptions`.
 
@@ -50,16 +50,14 @@ En Tabular Editor 3, el **Explorador TOM** tiene una columna **Descripción** do
 La regla de BPA @kb.bpa-visible-objects-no-description marca los objetos visibles sin descripción, y @kb.bpa-avoid-invalid-characters-descriptions marca las descripciones que contienen caracteres de control.
 
 ### Carpeta de visualización
-
-`DisplayFolder` · string · Básico
+`DisplayFolder` · cadena · General
 
 La carpeta en la que aparece el objeto, en la lista de campos de las herramientas cliente. Una barra invertida (`\`) crea una subcarpeta, por ejemplo `Sales\Year to date`, y un punto y coma (`;`) muestra el objeto en más de una carpeta, por ejemplo `Sales;Finance`. Las carpetas de visualización no afectan a DAX ni a la seguridad. Tabular Editor también las usa para agrupar objetos en el **Explorador TOM**.
 
 Para mover una carpeta de visualización con sus objetos y subcarpetas, arrástrala a otra carpeta en el **Explorador TOM**. Consulta @drag-drop.
 
 ### Oculto
-
-`IsHidden` · bool · Básico
+`IsHidden` · booleano · General
 
 Cuando es `true`, las herramientas cliente como Power BI ocultan el objeto para los autores de Report. El objeto permanece en el modelo y las expresiones DAX pueden seguir haciendo referencia a él. Cualquiera que pueda consultar el modelo también puede consultar un objeto oculto. Para proteger los datos, consulta @roles-and-rls.
 
@@ -87,9 +85,11 @@ En un C# Script, usa `GetExtendedProperty` y `SetExtendedProperty`.
 
 `ChangedPropertiesCollection` · colección · Metadatos
 
-Los nombres de las propiedades que modificaste en un objeto que viene de otra fuente, como una tabla de un modelo compuesto o un objeto que genera Power BI. Cuando el motor sincroniza el objeto desde su origen, no sobrescribe las propiedades de esta lista.
+Los nombres de las propiedades que has cambiado en un objeto procedente de otro origen, como una tabla de un modelo compuesto o una tabla Direct Lake. Cuando Power BI sincroniza el esquema del modelo con el origen, no sobrescribe las propiedades de esta lista. Power BI Desktop y el modelado web añaden una propiedad aquí cuando la cambias. Cada entrada es el nombre de la propiedad TOM con su uso exacto de mayúsculas y minúsculas, por ejemplo, `Name`, `FormatString` o `IsHidden`: Power BI ignora las entradas con un uso distinto de mayúsculas y minúsculas.
 
 Tabular Editor 3 no agrega entradas a esta lista. Cuando cambies una propiedad de este tipo, agrega tú mismo su nombre. Escribe una lista de nombres de propiedades TOM separados por comas, por ejemplo `Name,FormatString`, o expande la propiedad y activa la casilla situada junto al nombre de una propiedad. Los duplicados y los nombres que no son propiedades del objeto se ignoran. La lista expandida siempre incluye `Name`, además de las propiedades que ya están en la lista. Para vaciar la lista, haz clic con el botón derecho en la propiedad y selecciona **Borrar propiedades modificadas**.
+
+Para obtener información sobre las tablas y columnas Direct Lake a las que se ha cambiado el nombre, consulta @direct-lake-entity-updates-reverting.
 
 ### Identificador DAX
 
@@ -109,7 +109,7 @@ En Tabular Editor 3, los errores en las expresiones DAX también aparecen mientr
 
 `ObjectTypeName` · string · Metadatos · solo de lectura · _calculado_
 
-El tipo de objeto, por ejemplo `medida`, `columna calculada` o `Table`.
+El tipo de objeto, por ejemplo `Measure`, `Calculated Column` o `Table`.
 
 ### State
 
@@ -148,7 +148,9 @@ Power BI Desktop asigna etiquetas de linaje automáticamente. No las cambie ni l
 
 La etiqueta de linaje del objeto del que procede este objeto. Los modelos creados sobre otra fuente, como un modelo compuesto o un modelo Direct Lake, la usan para vincular el objeto con la columna o tabla de origen. En Direct Lake, contiene el nombre de la columna o tabla de origen en el Lakehouse o el Warehouse.
 
-Tabular Editor 3 establece `SourceLineageTag` al importar tablas de Direct Lake y en las columnas que agrega al actualizar el esquema de tabla de un modelo Direct Lake. En una tabla, el valor es el esquema y el nombre de la tabla de origen; por ejemplo, `[dbo].[Sales]` o `[Sales]` cuando el origen no usa esquemas. En una columna, el valor es el nombre de la columna de origen.
+En una tabla Direct Lake, Power BI espera que el esquema y el nombre de la tabla de origen tengan las mismas mayúsculas y minúsculas que el origen, por ejemplo, `[dbo].[Sales]`. Un Lakehouse sin esquemas utiliza `[dbo]`. En una columna de Direct Lake, el valor es el nombre de la columna de origen. En un modelo compuesto, el valor es el `LineageTag` del objeto en el modelo de origen.
+
+Tabular Editor 3 establece `SourceLineageTag` cuando importas tablas Direct Lake y, en las columnas, lo añade cuando actualizas el esquema de tabla de un modelo Direct Lake. En el caso de una tabla de una Lakehouse sin esquemas, Tabular Editor 3 establece el nombre de la tabla sin un esquema, por ejemplo, `[Sales]`, y una actualización del esquema en Power BI no coincide con ese valor. Consulta @direct-lake-entity-updates-reverting.
 
 ## Traducciones, perspectivas y seguridad
 

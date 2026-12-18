@@ -2,7 +2,7 @@
 uid: github-flow
 title: GitHub Flow 与 Octopus Merge 合并模式
 author: Just Blindbæk
-updated: 2026-07-03
+updated: 2026-12-15
 applies_to:
   products:
     - product: Tabular Editor 2
@@ -79,7 +79,7 @@ flowchart LR
 ```
 
 > [!NOTE]
-> Tabular Editor 现已提供跨平台 CLI（`te`），目前处于有限公开预览阶段，专为 CI/CD 场景打造——支持非交互模式、原生 GitHub Actions/Azure DevOps 注解、VSTEST 输出，以及用于在管道中运行回归测试的 `te test run` 命令。它与下文描述的这类管道天然契合，值得关注。截至本文撰写时，Tabular Editor 的官方文档仍建议在预览阶段不要将其用于生产管道（文档称该预览版将于 2026-10-31 到期），因此本文中的参考实现改用成熟的 `TabularEditor.exe` CLI。有关这个新 CLI 当前具备的能力和示例，可以查看 [CI/CD 集成](xref:te-cli-cicd)。
+> Tabular Editor 目前提供有限公开预览版的跨平台 CLI (`te`) ，专为 CI/CD 使用而设计——非交互模式、原生 GitHub Actions/Azure DevOps 注释、VSTEST 输出，以及用于在管道中运行回归测试的 `te test run` 命令。它与下文描述的这类管道天然契合，值得关注。截至本文撰写时，Tabular Editor 的官方文档仍建议在预览阶段不要将其用于生产管道（文档称该预览版将于 2027-02-28 到期），因此本文中的参考实现改用成熟的 `TabularEditor.exe` CLI。有关这个新 CLI 当前具备的能力和示例，可以查看 [CI/CD 集成](xref:te-cli-cicd)。
 
 <!-- FUTURE SPLIT POINT: everything from "Reference implementation" onward is a candidate to become its own page once it grows further (e.g. once release/production deployment past the test environment is added). -->
 
@@ -243,7 +243,7 @@ TabularEditor.exe "<path-to-model>" -S "<path-to-connection-script>.cs" -SC -V -
 
 ### 作业 5：模型部署
 
-当 BPA 验证和架构验证都成功后，此作业会将合并后的模型部署到共享测试 Workspace，使用 Tabular Editor 的“保存到文件夹”（`Database.json`）格式，并通过 XMLA endpoint 直接部署：
+当 BPA 验证和架构验证都成功后，此作业会将合并后的模型部署到共享测试 Workspace，使用 Tabular Editor 的“保存到文件夹”（`database.json`）格式，并通过 XMLA endpoint 直接部署：
 
 ```
 TabularEditor.exe "<path-to-model>\database.json" -D "Provider=MSOLAP;Data Source=<XMLA-endpoint>;User ID=app:<app-id>@<tenant-id>;Password=<app-secret>;LocaleIdentifier=1033" "<model-name>" -O -P -R -W -V -E

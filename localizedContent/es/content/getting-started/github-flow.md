@@ -2,7 +2,7 @@
 uid: github-flow
 title: GitHub Flow y el patrón Octopus Merge
 author: Just Blindbæk
-updated: 2026-07-03
+updated: 2026-12-15
 applies_to:
   products:
     - product: Tabular Editor 2
@@ -79,7 +79,7 @@ flowchart LR
 ```
 
 > [!NOTE]
-> Tabular Editor ahora cuenta con una CLI multiplataforma (`te`) en vista previa pública limitada, creada específicamente para CI/CD: modo no interactivo, anotaciones nativas de GitHub Actions/Azure DevOps, salida VSTEST y un comando `te test run` para ejecutar pruebas de regresión como parte de una canalización. Encaja de forma natural con el tipo de canalización que se describe a continuación y merece la pena seguirle la pista. En el momento de escribir esto, la propia documentación de Tabular Editor desaconseja usarlo en canalizaciones de producción durante la vista previa (se indica que la compilación de vista previa caduca el 2026-10-31), por lo que la implementación de referencia de este artículo usa en su lugar la CLI consolidada `TabularEditor.exe`. Consulta [Integración de CI/CD](xref:te-cli-cicd) para ver las capacidades actuales y ejemplos de la nueva CLI.
+> Tabular Editor cuenta ahora con una CLI multiplataforma (`te`) en vista previa pública limitada, diseñada específicamente para su uso en CI/CD: modo no interactivo, anotaciones nativas de GitHub Actions/Azure DevOps, salida VSTEST y un comando `te test run` para ejecutar pruebas de regresión como parte de una canalización. Encaja perfectamente con el tipo de «pipeline» que se describe a continuación y merece la pena seguirlo de cerca. En el momento de escribir esto, la propia documentación de Tabular Editor desaconseja su uso en pipelines de producción durante la versión preliminar (se indica que la compilación de la versión preliminar caduca el 28/02/2027), por lo que la implementación de referencia de este artículo utiliza en su lugar la CLI `TabularEditor.exe` establecida. Consulta [Integración de CI/CD](xref:te-cli-cicd) para ver las capacidades actuales de la nueva CLI y ejemplos.
 
 <!-- FUTURE SPLIT POINT: everything from "Reference implementation" onward is a candidate to become its own page once it grows further (e.g. once release/production deployment past the test environment is added). -->
 
@@ -243,7 +243,7 @@ Si tus modelos dependen de objetos de base de datos que, a su vez, se implementa
 
 ### Trabajo 5: Implementación del modelo
 
-Una vez que la verificación de BPA y la validación de esquema se han completado correctamente, este trabajo implementa el modelo combinado en el Workspace de prueba compartido, utilizando el formato Guardar en carpeta (`Database.json`) de Tabular Editor, que se implementa directamente sobre el punto de conexión XMLA:
+Una vez que la verificación de BPA y la validación de esquema se han completado correctamente, este trabajo implementa el modelo combinado en el Workspace de prueba compartido, utilizando el formato Guardar en carpeta (`database.json`) de Tabular Editor, que se implementa directamente sobre el punto de conexión XMLA:
 
 ```
 TabularEditor.exe "<path-to-model>\database.json" -D "Provider=MSOLAP;Data Source=<XMLA-endpoint>;User ID=app:<app-id>@<tenant-id>;Password=<app-secret>;LocaleIdentifier=1033" "<model-name>" -O -P -R -W -V -E

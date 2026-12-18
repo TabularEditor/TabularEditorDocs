@@ -2,7 +2,7 @@
 uid: te-cli-install
 title: Instalación y configuración
 author: Peer Grønnerup
-updated: 2026-09-04
+updated: 2026-12-15
 applies_to:
   products:
     - product: Tabular Editor 2
@@ -128,7 +128,7 @@ te config set hidePreviewNotice true
 ```
 
 > [!WARNING]
-> El banner vuelve a aparecer con cada comando durante los **14 días posteriores a la fecha de finalización de la versión preliminar** (2026-10-31), independientemente de `hidePreviewNotice`. Esto garantiza que tengas una advertencia visible antes de que la CLI deje de funcionar.
+> El banner vuelve a aparecer en cada comando durante los **14 días previos a la fecha de finalización de la vista previa** (28-02-2027), independientemente de `hidePreviewNotice`. Esto garantiza que veas una advertencia antes de que la CLI deje de funcionar.
 
 ## Autocompletado del shell
 

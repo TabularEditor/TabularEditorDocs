@@ -2,7 +2,7 @@
 uid: command-line-options
 title: 命令行（Tabular Editor 2）
 author: Daniel Otykier
-updated: 2026-06-09
+updated: 2026-12-15
 applies_to:
   products:
     - product: Tabular Editor 2
@@ -14,6 +14,8 @@ applies_to:
 ---
 
 # 命令行（Tabular Editor 2）
+
+[!include[te2-te3-note](../includes/te2-te3-note.partial.md)]
 
 Tabular Editor 可通过命令行执行以执行各种任务，这在自动化构建和部署等场景中可能很有用。
 
@@ -28,13 +30,13 @@ Tabular Editor 3 是面向开发人员的桌面应用程序。它本身不提供
 
 ## TabularEditor.exe 与 Tabular Editor CLI 对比
 
-Tabular Editor CLI（`te`）是 `TabularEditor.exe` 的跨平台后继版本。它不仅仅是面向 macOS 和 Linux 的重写版本——还将模型编辑、检查、差异对比、测试、触发刷新和 VertiPaq 分析作为管道中的一等公民操作引入，而这些都是 `TabularEditor.exe` 无法实现的。 `te` CLI 目前处于有限公开预览阶段（将于 2026-10-31 到期）；目前用于生产流水线请使用 `TabularEditor.exe`。
+Tabular Editor CLI（`te`）是 `TabularEditor.exe` 的跨平台后继版本。它不仅仅是面向 macOS 和 Linux 的重写版本——还将模型编辑、检查、差异对比、测试、触发刷新和 VertiPaq 分析作为管道中的一等公民操作引入，而这些都是 `TabularEditor.exe` 无法实现的。`te` CLI 目前处于有限公开预览阶段（将于 2027-02-28 到期）；目前用于生产流水线请使用 `TabularEditor.exe`。
 
 #### 概览
 
 | 方面    | TE2 CLI (`TabularEditor.exe`) | TE CLI (`te`) |
 | ----- | ------------------------------------------------ | -------------------------------- |
-| 状态    | 稳定，可用于生产环境                                       | 有限公开预览（将于 2026-10-31 结束）         |
+| 状态 | 稳定，可用于生产 | 有限公开预览（将于 2027-02-28 结束） |
 | 平台    | 仅限 Windows                                       | Windows、macOS、Linux              |
 | 需要许可证 | 否                                                | 否（预览版）；正式发布时待定                   |
 | 二进制文件 | WinForms 应用，需要通过 `start /wait` 进行封装              | 专为控制台设计的二进制文件，无需包装器              |
@@ -379,6 +381,8 @@ foreach(var ds in Model.DataSources.OfType<ProviderDataSource>())
 从 [2.8 版本](https://github.com/TabularEditor/TabularEditor/releases/tag/2.8)开始，你可以使用 -SC（-SCHEMACHECK）开关来验证表的源查询。这相当于调用[刷新表元数据 UI](xref:importing-tables-te2#refreshing-table-metadata)，但不会对模型做任何更改，而是会将架构差异报告到控制台。数据类型更改以及源中新增的列将以警告形式报告。源中缺失的列将以错误形式报告。如果同时指定了 -SC（-SCHEMACHECK）和 -S（-SCRIPT）开关，则架构检查会在脚本成功执行之后运行。这样你就可以在执行架构检查之前修改数据源属性，例如用于指定凭据密码。
 
 如果你希望架构检查以特定方式处理表和列，也可以为它们添加注释。[更多信息请参见此处](xref:importing-tables-te2#ignoring-objects)。
+
+Tabular Editor CLI 使用[`te schemacheck`](xref:te-cli-commands#schemacheck) 运行相同的检查，该检查还会检查 Power Query (M) 和 Direct Lake 表。
 
 ## 命令行输出与退出代码
 

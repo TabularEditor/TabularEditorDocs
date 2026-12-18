@@ -8,7 +8,7 @@
 - @proxy-settings - 代理设置问题
 - @locale-not-supported - 不支持的区域设置
 - @calendar-blank-value - Calendar 函数日期为空错误
-- @direct-lake-entity-updates-reverting - Direct Lake 模型中实体名称更改会回退
+- @direct-lake-entity-updates-reverting - Direct Lake 模型中重命名的表和列会回退
 - @azure-openai-connection-errors - 使用 Azure OpenAI 时出现的 AI 助手连接失败问题
 - @composite-model-measure-formatting - 复合模型中的度量值格式设置属性
 - @databricks-column-comments-length - 从 Databricks 导入时发生列注释长度错误
