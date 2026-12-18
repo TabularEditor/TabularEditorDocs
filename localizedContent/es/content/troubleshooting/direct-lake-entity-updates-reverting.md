@@ -2,7 +2,7 @@
 uid: direct-lake-entity-updates-reverting
 title: Se revierten las tablas y columnas cuyo nombre se ha cambiado en los modelos Direct Lake
 author: Morten Lønskov
-updated: 2026-12-07
+updated: 2026-12-10
 applies_to:
   products:
     - product: Tabular Editor 2
@@ -18,27 +18,40 @@ applies_to:
 ---
 # Se revierten las tablas y columnas cuyo nombre se ha cambiado en los modelos Direct Lake
 
-Una tabla o columna a la que cambies el nombre en un modelo semántico de Direct Lake recupera el nombre de su origen Lakehouse o Warehouse cuando Power BI sincroniza el esquema del modelo con el origen, a menos que `Name` esté en las [Propiedades modificadas](xref:object-properties-common#changed-properties) del objeto.
+Una actualización del esquema en Power BI sincroniza un modelo semántico Direct Lake con su Lakehouse o Warehouse. Devuelve a una tabla cuyo nombre se ha cambiado el nombre de su tabla de origen, a menos que `Name` esté en las [Propiedades modificadas](xref:object-properties-common#changed-properties) de la tabla, y sustituye cada tabla o columna cuya [etiqueta de linaje de origen](xref:object-properties-common#source-lineage-tag) no coincida con un objeto del origen.
 
 ## Síntomas
 
-- Una tabla o columna cuyo nombre se ha cambiado en Tabular Editor 3 tiene su nuevo nombre en el modelo guardado.
-- Después de una actualización del esquema del modelo semántico en Power BI, el objeto tiene el nombre de la tabla o columna Delta que lee.
-- Otras tablas y columnas renombradas en el mismo modelo conservan sus nombres. Esos objetos tienen `Name` en **Propiedades modificadas**.
+- Después de una actualización del esquema en Power BI, una tabla a la que cambiaste el nombre en Tabular Editor 3 vuelve a tener el nombre de su tabla Delta de origen.
+- Después de una actualización del esquema, una columna a la que ha cambiado el nombre vuelve a tener el nombre de su columna de origen, y las medidas, las relaciones y los elementos visuales de los informes que utilizaban la columna muestran errores.
+- En el modelado web, **Editar tablas** muestra una tabla que está en el modelo como no seleccionada, y **Confirmar** elimina la tabla del modelo.
+- En la edición en tiempo real de Power BI Desktop, **Actualizar > Esquema** falla con el mensaje «Se ha producido un error al cargar en el modelo». Los detalles del error indican lo siguiente: «No se ha encontrado en el esquema de origen una tabla Direct Lake seleccionada con la etiqueta de linaje de origen '[Sales]'».
 
 ## Causa
 
-Power BI vincula cada tabla y columna Direct Lake con su origen mediante `SourceLineageTag`. Una sincronización de esquemas sobrescribe el nombre de un objeto emparejado con el nombre de origen, a menos que `Name` esté en la lista `ChangedProperties` del objeto. Tabular Editor 3 no añade entradas a **Changed Properties** cuando se cambia el nombre de un objeto. Microsoft describe las propiedades de linaje en [Etiquetas de linaje para modelos semánticos de Power BI](https://learn.microsoft.com/analysis-services/tom/lineage-tags-for-power-bi-semantic-models).
+Se ejecuta una actualización del esquema cuando seleccionas **Editar tablas > Confirmar** o **Actualizar > Esquema** en el modelado web, o **Actualizar > Esquema** en la edición en vivo de Power BI Desktop. Una actualización de datos, una actualización XMLA y una actualización programada no sincronizan el esquema. Microsoft describe las propiedades de linaje en [Etiquetas de linaje para modelos semánticos de Power BI](https://learn.microsoft.com/analysis-services/tom/lineage-tags-for-power-bi-semantic-models).
+
+La actualización del esquema hace coincidir cada tabla y columna con el origen a través de `SourceLineageTag`:
+
+| Objeto | La etiqueta de linaje de origen coincide | La etiqueta de linaje de origen no coincide |
+|---|---|---|
+| Tabla | La tabla adopta el nombre de la tabla de origen, a menos que `Name` esté en **Propiedades modificadas**. | El modelado web elimina la tabla. La edición en tiempo real de Power BI Desktop no consigue actualizar el esquema. |
+| Columna | La columna conserva su nombre. | Se elimina la columna y se añade una nueva columna con el nombre de la columna de origen. |
+
+En una tabla, Power BI espera el esquema y el nombre de la tabla de origen, con las mayúsculas y minúsculas del origen, por ejemplo, `[dbo].[Sales]`. Un Lakehouse sin esquemas utiliza `[dbo]`. En una columna, Power BI espera el nombre de la columna de origen.
+
+Tabular Editor 3 no añade entradas a **Changed Properties** cuando se cambia el nombre de un objeto. Cuando importas una tabla de una Lakehouse sin esquemas, Tabular Editor 3 establece `SourceLineageTag` como el nombre de la tabla sin esquema, por ejemplo, `[Sales]`, y Power BI no coincide con ese valor.
 
 ## Pasos para solucionarlo
 
-1. Selecciona la tabla o columna cuyo nombre se ha cambiado en la vista @tom-explorer-view.
-2. En la @properties-view, expande **Propiedades modificadas** en **Metadatos** y marca la casilla junto a `Name`.
-3. Repite el proceso en cada tabla y columna que se haya renombrado. Las **Propiedades modificadas** no se pueden editar con varios objetos seleccionados. Para actualizar muchos objetos, ejecuta el script en [Marcar los objetos cuyo nombre se ha cambiado con un script](#mark-renamed-objects-with-a-script).
-4. Guarda el modelo.
-5. Actualiza el modelo semántico en Power BI.
+1. Selecciona cada tabla cuyo nombre se haya cambiado en la vista @tom-explorer-view. En la @properties-view, expande **Propiedades modificadas** en **Metadatos** y marca la casilla junto a `Name`. Las **Propiedades modificadas** no se pueden editar con varios objetos seleccionados.
+2. Selecciona cada tabla y comprueba que **Etiqueta de linaje de origen** contenga el esquema y el nombre de su tabla de origen, por ejemplo, `[dbo].[Sales]`. Usa `[dbo]` cuando el Lakehouse no use esquemas.
+3. Comprueba que la **etiqueta de linaje de origen** de cada columna tenga el mismo valor que **Columna de origen**.
+4. Guarda el modelo antes de la próxima actualización del esquema en Power BI.
 
-Un cambio de nombre en el modelo no modifica el origen. Deja `SourceLineageTag` en la tabla y sus columnas, y `EntityName` en la partición, establecidos con los nombres del Lakehouse o Warehouse; por ejemplo, `[dbo].[d_date]` en la tabla.
+Para actualizar muchas tablas y columnas, ejecuta el script en [Corregir las tablas renombradas y las etiquetas de linaje con un script](#fix-renamed-tables-and-lineage-tags-with-a-script) antes del paso 4.
+
+Si una actualización del esquema ya ha sustituido una columna, el modelo tendrá una nueva columna con el nombre de origen. Cambia el nombre de la nueva columna y corrige las medidas, las relaciones y los elementos visuales del informe que utilizaban la columna anterior.
 
 ## Apuntar una tabla a otra tabla de origen
 
@@ -51,18 +64,20 @@ Cuando una tabla Direct Lake lee una tabla Delta distinta, por ejemplo, un acces
 
 Las columnas mantienen sus valores `SourceColumn` y `SourceLineageTag`. Si la nueva tabla de origen tiene otros nombres de columna, establece ambas propiedades en cada columna con el nuevo nombre de columna. [Un acceso directo por rol](xref:direct-lake-guidance#one-shortcut-per-role) utiliza estos pasos para las dimensiones de interpretación de roles.
 
-## Marcar los objetos cuyo nombre se ha cambiado con un script
+## Corregir las tablas cuyo nombre se ha cambiado y las etiquetas de linaje con un script
 
-El siguiente script añade `Name` a **Propiedades modificadas** en cada tabla Direct Lake cuyo nombre difiera del `EntityName` de su partición, y en cada columna cuyo nombre difiera de su `SourceColumn`. Las tablas y columnas que tienen los nombres de su origen mantienen sus **Propiedades modificadas** sin cambios.
+El siguiente script se ejecuta en las tablas de Direct Lake del modelo. Añade `Name` a **Propiedades modificadas** en cada tabla cuyo nombre difiere del `EntityName` de su partición, establece `SourceLineageTag` en cada tabla en el esquema y el nombre de su tabla de origen, y establece `SourceLineageTag` en cada columna en su `SourceColumn`.
 
 ```csharp
 foreach (var t in Model.Tables)
 {
-    var entity = t.Partitions.OfType<EntityPartition>().FirstOrDefault();
+    var entity = t.Partitions.OfType<EntityPartition>().FirstOrDefault(p => p.Mode == ModeType.DirectLake);
     if (entity == null) continue;
+    var schema = string.IsNullOrEmpty(entity.SchemaName) ? "dbo" : entity.SchemaName;
+    t.SourceLineageTag = $"[{schema}].[{entity.EntityName}]";
     if (t.Name != entity.EntityName) t.ChangedPropertiesCollection["Name"] = true;
     foreach (var c in t.DataColumns)
-        if (c.Name != c.SourceColumn) c.ChangedPropertiesCollection["Name"] = true;
+        c.SourceLineageTag = c.SourceColumn;
 }
 ```
 

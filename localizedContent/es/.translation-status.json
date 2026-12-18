@@ -13,13 +13,13 @@
       "status": "translated"
     },
     "cli/includes/te-cli-preview-notice.md": {
-      "sourceHash": "sha256:6e768379ff1d19032b1dd2edba1e5ce1f9fe6d52da35899891836309c9093a69",
-      "sourceBlob": "ff879adac6e1d618199ee983a0fe792e44eafbb1",
+      "sourceHash": "sha256:7246f3812a45cd93dd29113349f7d817cc9921669f398968e45496e277f8f663",
+      "sourceBlob": "14ddaa4431191ce1ae83f52f6b693a20d81ffae1",
       "status": "translated"
     },
     "cli/index.md": {
-      "sourceHash": "sha256:9888ecda3ba450a5208b9d586d018e6b35237defea9546023a060b46eb360ca0",
-      "sourceBlob": "49d3bee8e5f4d30511517c9272038f04991590ce",
+      "sourceHash": "sha256:5bfe19db51dad6583a4ccdddf43c2cd0fef0cccfba66e14ecb9a14eec77de962",
+      "sourceBlob": "7ac6d7a90ebf3fedc31d27472d60fb56d94276fd",
       "status": "translated"
     },
     "cli/te-cli-auth.md": {
@@ -33,8 +33,8 @@
       "status": "translated"
     },
     "cli/te-cli-cicd.md": {
-      "sourceHash": "sha256:a66b1b0a62e1aeaed149b980dc07fa0739beacec87abe13edf38b7478e28609f",
-      "sourceBlob": "a36ea1c3b60b780bfa8392ea200e19857f3f7cc0",
+      "sourceHash": "sha256:e6a2346c6d33915b0cecf73f0e80c1485f10f6cc2b1eee51793e79f42a08533e",
+      "sourceBlob": "a1091a1bc7938b6f35b41a7b9a060d02f5c8cd79",
       "status": "translated"
     },
     "cli/te-cli-commands.md": {
@@ -53,8 +53,8 @@
       "status": "translated"
     },
     "cli/te-cli-install.md": {
-      "sourceHash": "sha256:2eb96201c2d1f955b2e53422eda971fef41e6740979540630b4a0864dc65b8de",
-      "sourceBlob": "fe07ad4663f0a0902a818e76c3eb072b6a301c39",
+      "sourceHash": "sha256:0abed9c0538c577af506932146b8881631017c435cfdba02d1ed842faa7f54f2",
+      "sourceBlob": "4d615501760e8f830fc2b3d92e7604b339e51ca8",
       "status": "translated"
     },
     "cli/te-cli-interactive.md": {
@@ -118,8 +118,8 @@
       "status": "translated"
     },
     "features/Command-line-Options.md": {
-      "sourceHash": "sha256:60a659edfb19f8eee208d02abd83cdd0e0ac90c977253d825cac28dd02730828",
-      "sourceBlob": "28e5bce9b039881ee15a9915e5585030b2fc46b8",
+      "sourceHash": "sha256:0e74378ac656873d4ea3097ffb7a7a6f4365e911265db5e0d8393d00cb6e46f3",
+      "sourceBlob": "d60e59c14d5440d9cf2ddaa9111336c09f4d7896",
       "status": "translated"
     },
     "features/connectivity/databricks.md": {
@@ -623,8 +623,8 @@
       "status": "translated"
     },
     "getting-started/github-flow.md": {
-      "sourceHash": "sha256:8a6cff7e623f0d857474b867d285f3a408f81023160652a167ed79531037343a",
-      "sourceBlob": "a80125cade3d4f2402ffd4a7629c267922f96492",
+      "sourceHash": "sha256:d0a6f275db5f34fcd10b8c5733130c73a1f37ad271a412182e5f1de5ec56f7a5",
+      "sourceBlob": "90a15a279e4c541ebbd5f2b52a3471a739b0a209",
       "status": "translated"
     },
     "getting-started/importing-tables-data-modeling.md": {
@@ -1418,8 +1418,8 @@
       "status": "translated"
     },
     "references/object-properties/common-properties.md": {
-      "sourceHash": "sha256:d1f8fc23a210a3c66cef3a3f4b177c66c38be645083955d3ddce9ead445eb109",
-      "sourceBlob": "fd2ca4ad7ec00cf797165f0bd05145427e52102c",
+      "sourceHash": "sha256:974103625713fbe0260375fa0a094c3132ebf6ddd6471994b056df679ba39af4",
+      "sourceBlob": "13e4ed94f11b2a30931f930065ba8297e353bfb5",
       "status": "translated"
     },
     "references/object-properties/data-sources.md": {
@@ -1923,8 +1923,8 @@
       "status": "translated"
     },
     "references/roadmap.md": {
-      "sourceHash": "sha256:b0995af14ffeba3c104b4bcc0d65bfedea42ef4e3ddeeed9e8d2d1f594efc0ef",
-      "sourceBlob": "30feed902ef620fa0946591f63b1da3f6656335b",
+      "sourceHash": "sha256:5417efb70286b91cd0a5366e7b471f5b55b1c4e05f93f8b1ccf35519e78b810c",
+      "sourceBlob": "2b0241a8a9fc6c5575ef8ea489c50e25f41582c7",
       "status": "translated"
     },
     "references/Roadmap2-h.md": {
@@ -2063,8 +2063,8 @@
       "status": "translated"
     },
     "troubleshooting/direct-lake-entity-updates-reverting.md": {
-      "sourceHash": "sha256:0577cf1421447d3d4de85c9628c72c23b31a5c62c8de6c3ccf74a2985c11d40e",
-      "sourceBlob": "13e27f9e010e49e23d62f03b5ff7ec2981c8c14f",
+      "sourceHash": "sha256:918e46ee82587d85604f89830a58df7f9697f79c4575cfa32bddf86384bd700c",
+      "sourceBlob": "764ce2a982fc2454acf266b0867c5ca471967d64",
       "status": "translated"
     },
     "troubleshooting/index.md": {

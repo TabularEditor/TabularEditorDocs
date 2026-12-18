@@ -2,7 +2,7 @@
 uid: te-cli
 title: Tabular Editor CLI (Vista previa pública limitada)
 author: Peer Grønnerup
-updated: 2026-10-27
+updated: 2026-12-15
 applies_to:
   products:
     - product: Tabular Editor 2
@@ -92,7 +92,7 @@ te config set hidePreviewNotice true
 ```
 
 > [!WARNING]
-> El banner vuelve a aparecer en cada comando en un plazo de **14 días a partir de la fecha de finalización de la versión preliminar** (31-12-2026), independientemente de `hidePreviewNotice`. Esto garantiza que tengas una advertencia visible antes de que CLI deje de funcionar.
+> El banner vuelve a aparecer en cada comando durante los **14 días anteriores a la fecha de finalización de la vista previa** (28-02-2027), independientemente de `hidePreviewNotice`. Esto garantiza que veas una advertencia antes de que la CLI deje de funcionar.
 
 ## Perspectiva de licencias
 

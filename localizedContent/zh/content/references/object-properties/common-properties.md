@@ -2,7 +2,7 @@
 uid: object-properties-common
 title: 通用属性
 author: Jeroen ter Heerdt
-updated: 2026-12-07
+updated: 2026-12-10
 applies_to:
   products:
     - product: Tabular Editor 2
@@ -85,7 +85,7 @@ BPA 规则 @kb.bpa-hide-foreign-keys 会标记关系中“多”侧的可见列�
 
 `ChangedPropertiesCollection` · 集合 · 元数据
 
-你在来自其他来源的对象上更改过的属性名称，例如复合模型中的表，或 Power BI 生成的对象。当引擎从源同步该对象时，不会覆盖此列表中的属性。
+您在来自其他源（例如复合模型中的表或 Direct Lake 表）的对象上更改的属性的名称。当 Power BI 将模型架构与源同步时，不会覆盖此列表中的属性。当你更改属性时，Power BI Desktop 和 Web 建模会在此处添加该属性。每个条目都是 TOM 属性名称及其确切的大小写形式，例如 `Name`、`FormatString` 或 `IsHidden`：Power BI 会忽略大小写形式不同的条目。
 
 Tabular Editor 3 不会向此列表添加条目。更改这类属性时，需要你手动添加其名称。输入以逗号分隔的 TOM 属性名称列表，例如 `Name,FormatString`；或者展开该属性，并选中属性名称旁边的复选框。重复项以及不是该对象属性的名称都会被忽略。展开后的列表始终包含 `Name`，以及列表中已有的属性。要清空该列表，右键单击该属性，然后选择 **清除已更改的属性**。
 
@@ -148,7 +148,9 @@ Power BI Desktop 会自动分配 Lineage tag。不要更改或复制它们：依
 
 此对象所源自的对象的 Lineage tag。构建在其他源之上的模型(例如复合模型或 Direct Lake 模型)会使用它将对象链接到源列或源表。对于 Direct Lake，该值保存 Lakehouse 或 Warehouse 中源列或源表的名称。
 
-Tabular Editor 3 会在导入 Direct Lake 表时设置 `SourceLineageTag`，并在更新 Direct Lake 模型的表架构时，为其新增的列设置该值。对于表，该值是源表的架构和名称，例如 `[dbo].[Sales]`；当源不使用架构时，则为 `[Sales]`。对于列，该值是源列的名称。
+在 Direct Lake 表中，Power BI 期望源表的架构和名称与源的大小写一致，例如 `[dbo].[Sales]`。没有架构的 Lakehouse 使用 `[dbo]`。在 Direct Lake 列中，该值为源列的名称。在复合模型中，该值是源模型中对象的`LineageTag`。
+
+当你导入 Direct Lake 表时，Tabular Editor 3 会设置 `SourceLineageTag`，并且当你更新 Direct Lake 模型的表架构时，它会在列上添加该值。对于来自没有架构的 Lakehouse 的表，Tabular Editor 3 会将表名设置为不带架构的表名，例如 `[Sales]`，而 Power BI 中的架构刷新与该值不匹配。参见 @direct-lake-entity-updates-reverting。
 
 ## 翻译、透视和安全性
 

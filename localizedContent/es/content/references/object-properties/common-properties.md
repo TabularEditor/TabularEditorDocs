@@ -2,7 +2,7 @@
 uid: object-properties-common
 title: Propiedades comunes
 author: Jeroen ter Heerdt
-updated: 2026-12-07
+updated: 2026-12-10
 applies_to:
   products:
     - product: Tabular Editor 2
@@ -85,7 +85,7 @@ En un C# Script, usa `GetExtendedProperty` y `SetExtendedProperty`.
 
 `ChangedPropertiesCollection` · colección · Metadatos
 
-Los nombres de las propiedades que modificaste en un objeto que viene de otra fuente, como una tabla de un modelo compuesto o un objeto que genera Power BI. Cuando el motor sincroniza el objeto desde su origen, no sobrescribe las propiedades de esta lista.
+Los nombres de las propiedades que has cambiado en un objeto procedente de otro origen, como una tabla de un modelo compuesto o una tabla Direct Lake. Cuando Power BI sincroniza el esquema del modelo con el origen, no sobrescribe las propiedades de esta lista. Power BI Desktop y el modelado web añaden una propiedad aquí cuando la cambias. Cada entrada es el nombre de la propiedad TOM con su uso exacto de mayúsculas y minúsculas, por ejemplo, `Name`, `FormatString` o `IsHidden`: Power BI ignora las entradas con un uso distinto de mayúsculas y minúsculas.
 
 Tabular Editor 3 no agrega entradas a esta lista. Cuando cambies una propiedad de este tipo, agrega tú mismo su nombre. Escribe una lista de nombres de propiedades TOM separados por comas, por ejemplo `Name,FormatString`, o expande la propiedad y activa la casilla situada junto al nombre de una propiedad. Los duplicados y los nombres que no son propiedades del objeto se ignoran. La lista expandida siempre incluye `Name`, además de las propiedades que ya están en la lista. Para vaciar la lista, haz clic con el botón derecho en la propiedad y selecciona **Borrar propiedades modificadas**.
 
@@ -148,7 +148,9 @@ Power BI Desktop asigna etiquetas de linaje automáticamente. No las cambie ni l
 
 La etiqueta de linaje del objeto del que procede este objeto. Los modelos creados sobre otra fuente, como un modelo compuesto o un modelo Direct Lake, la usan para vincular el objeto con la columna o tabla de origen. En Direct Lake, contiene el nombre de la columna o tabla de origen en el Lakehouse o el Warehouse.
 
-Tabular Editor 3 establece `SourceLineageTag` al importar tablas de Direct Lake y en las columnas que agrega al actualizar el esquema de tabla de un modelo Direct Lake. En una tabla, el valor es el esquema y el nombre de la tabla de origen; por ejemplo, `[dbo].[Sales]` o `[Sales]` cuando el origen no usa esquemas. En una columna, el valor es el nombre de la columna de origen.
+En una tabla Direct Lake, Power BI espera que el esquema y el nombre de la tabla de origen tengan las mismas mayúsculas y minúsculas que el origen, por ejemplo, `[dbo].[Sales]`. Un Lakehouse sin esquemas utiliza `[dbo]`. En una columna de Direct Lake, el valor es el nombre de la columna de origen. En un modelo compuesto, el valor es el `LineageTag` del objeto en el modelo de origen.
+
+Tabular Editor 3 establece `SourceLineageTag` cuando importas tablas Direct Lake y, en las columnas, lo añade cuando actualizas el esquema de tabla de un modelo Direct Lake. En el caso de una tabla de una Lakehouse sin esquemas, Tabular Editor 3 establece el nombre de la tabla sin un esquema, por ejemplo, `[Sales]`, y una actualización del esquema en Power BI no coincide con ese valor. Consulta @direct-lake-entity-updates-reverting.
 
 ## Traducciones, perspectivas y seguridad
 

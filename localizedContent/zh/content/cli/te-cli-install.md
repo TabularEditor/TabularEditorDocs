@@ -2,7 +2,7 @@
 uid: te-cli-install
 title: 安装与设置
 author: Peer Grønnerup
-updated: 2026-10-27
+updated: 2026-12-15
 applies_to:
   products:
     - product: Tabular Editor 2
@@ -128,7 +128,7 @@ te config set hidePreviewNotice true
 ```
 
 > [!WARNING]
-> 在**预览结束日期**（2026-12-31）前的 14 天内，横幅会在每个命令中再次显示，无论`hidePreviewNotice`如何。这可确保您在 CLI 停止工作之前看到明显的警告。
+> 无论 `hidePreviewNotice` 如何，在**预览版结束日期**（2027-02-28）**前 14 天内**，横幅都会在每个命令中再次显示。这可确保在 CLI 停止运行之前，你能提前看到醒目的警告。
 
 ## Shell 自动补全
 

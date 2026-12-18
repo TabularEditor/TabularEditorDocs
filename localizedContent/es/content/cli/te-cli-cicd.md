@@ -2,7 +2,7 @@
 uid: te-cli-cicd
 title: Integración de CI/CD
 author: Peer Grønnerup
-updated: 2026-10-27
+updated: 2026-12-15
 applies_to:
   products:
     - product: Tabular Editor 2
@@ -20,12 +20,12 @@ applies_to:
 La CLI de Tabular Editor está diseñada para ejecutarse sin supervisión en pipelines de integración y entrega continuas. Un único binario, una salida estructurada, un modo no interactivo, anotaciones de CI nativas para GitHub Actions y Azure DevOps, y resultados de pruebas compatibles con VSTEST hacen que la CLI sea un reemplazo natural de las invocaciones ad hoc de TE2.
 
 > [!WARNING]
-> **No utilice la CLI en canalizaciones de producción durante la vista previa pública limitada.** Existen dos riesgos específicos de la versión preliminar que afectan a los propietarios de los flujos de trabajo automatizados:
+> **No utilice la CLI en canalizaciones de producción durante la vista previa pública limitada.** Existen dos riesgos específicos de la versión preliminar que afectan a los propietarios de las canalizaciones:
 >
-> - **Caducidad estricta.** El binario de la versión preliminar dejará de funcionar el **31/12/2026**. Cualquier canalización que dependa de él fallará en esa fecha, independientemente de su calendario de lanzamientos.
-> - **Sin garantía de compatibilidad con versiones anteriores.** Los comandos, las marcas, los formatos de salida y los códigos de salida pueden cambiar entre las compilaciones de la versión preliminar, por lo que es posible que sea necesario actualizar los pasos del «pipeline» cuando actualice el binario comercializado.
+> - **Caducidad estricta.** El binario de la versión preliminar dejará de funcionar después del **28/02/2027**. Cualquier pipeline que dependa de él fallará a partir del 1 de marzo de 2027 (00:00 UTC), independientemente de tu calendario de lanzamientos.
+> - **Sin garantía de compatibilidad con versiones anteriores.** Los comandos, las opciones, los formatos de salida y los códigos de salida pueden cambiar entre compilaciones preliminares, así que quizá tengas que actualizar los pasos del pipeline cuando actualices el binario incluido en el repositorio.
 >
-> Compila y evalúa en canalizaciones que no sean de producción, y comparte tus comentarios en el repositorio público [TabularEditor/CLI](https://github.com/TabularEditor/CLI) para que la versión de disponibilidad general se ajuste a tus necesidades.
+> Compila y evalúa en pipelines que no sean de producción, y comparte tus comentarios en el repositorio público [TabularEditor/CLI](https://github.com/TabularEditor/CLI) para que la versión GA se ajuste a tus necesidades.
 
 ## Qué hace que la CLI sea adecuada para CI
 
@@ -55,7 +55,7 @@ your-repo/
 Coloca el binario **extraído** —no el archivo comprimido— para que el pipeline pueda invocarlo directamente. Elige la compilación que coincida con el SO y la arquitectura de tu runner; consulta @te-cli-install para ver la tabla de nombres de archivo. El binario autocontenido ocupa ~70 MB; considera usar Git LFS si tu repositorio es sensible al tamaño.
 
 > [!NOTE]
-> Al confirmar el binario, también se fija la versión de CLI a la que haya registrado, lo cual es deseable para la reproducibilidad de la CI. Para actualizar, reemplace el binario en `tools/te/` y confírmelo. El mensaje de confirmación es su registro de versiones. Tenga en cuenta que el binario de la versión preliminar sigue caducando el **31-12-2026** independientemente de cuándo lo haya confirmado, por lo que una copia proporcionada por el proveedor no es una dependencia permanente. Planifique su actualización (y vuelva a validar su canalización con la nueva superficie de la API) según la frecuencia de las versiones preliminares.
+> Al incluir el binario, también se fija la versión de la CLI a la que hayas registrado, lo cual es deseable para la reproducibilidad de la CI. Para actualizar, sustituye el binario en `tools/te/` y haz commit: los mensajes del commit serán tu registro de versiones. Tenga en cuenta que el binario de la versión preliminar sigue caducando el **28-02-2027** independientemente de cuándo lo haya confirmado, por lo que una copia del proveedor no es una dependencia permanente. Prevea su actualización (y vuelva a validar su pipeline con la nueva superficie de la API) según la cadencia de las versiones preliminares.
 
 ## GitHub Actions
 

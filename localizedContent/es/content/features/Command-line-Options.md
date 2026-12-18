@@ -2,7 +2,7 @@
 uid: command-line-options
 title: Línea de comandos (Tabular Editor 2)
 author: Daniel Otykier
-updated: 2026-11-19
+updated: 2026-12-15
 applies_to:
   products:
     - product: Tabular Editor 2
@@ -30,13 +30,13 @@ Ejecutar `TabularEditor.exe` en una canalización de CI/CD no requiere una licen
 
 ## TabularEditor.exe frente a la CLI de Tabular Editor
 
-La CLI de Tabular Editor (`te`) es la sucesora multiplataforma de `TabularEditor.exe`. No es solo una reescritura para macOS y Linux: incorpora la edición, la inspección, la comparación de diferencias de modelos, las pruebas, la activación de actualizaciones y el análisis de VertiPaq como operaciones de canalización de primera clase; nada de esto era posible con `TabularEditor.exe`. La CLI `te` está en versión preliminar pública limitada (expira el 2026-10-31); por ahora, usa `TabularEditor.exe` para las canalizaciones de producción hoy.
+La CLI de Tabular Editor (`te`) es la sucesora multiplataforma de `TabularEditor.exe`. No es solo una reescritura para macOS y Linux: incorpora la edición, la inspección, la comparación de diferencias de modelos, las pruebas, la activación de actualizaciones y el análisis de VertiPaq como operaciones de canalización de primera clase; nada de esto era posible con `TabularEditor.exe`. La CLI `te` está en versión preliminar pública limitada (expira el 2027-02-28); por ahora, usa `TabularEditor.exe` para las canalizaciones de producción.
 
 #### De un vistazo
 
 | Aspecto           | CLI de TE2 (`TabularEditor.exe`)    | CLI de TE (`te`)                                            |
 | ----------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| Estado            | Estable y lista para producción                        | Versión preliminar pública limitada (expira el 2026-10-31)  |
+| Estado | Estable, lista para la producción | Versión preliminar pública limitada (expira el 2027-02-28) |
 | Plataforma        | Solo para Windows                                      | Windows, macOS, Linux                                                          |
 | Requiere licencia | No                                                     | No (versión preliminar); por determinar cuando llegue a GA  |
 | Binario           | Aplicación WinForms; requiere el wrapper `start /wait` | Binario de consola diseñado específicamente para este fin; no requiere wrapper |

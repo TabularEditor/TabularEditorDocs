@@ -2,7 +2,7 @@
 uid: command-line-options
 title: 命令行（Tabular Editor 2）
 author: Daniel Otykier
-updated: 2026-11-19
+updated: 2026-12-15
 applies_to:
   products:
     - product: Tabular Editor 2
@@ -30,13 +30,13 @@ Tabular Editor 3 是面向开发人员的桌面应用程序。它本身不提供
 
 ## TabularEditor.exe 与 Tabular Editor CLI 对比
 
-Tabular Editor CLI（`te`）是 `TabularEditor.exe` 的跨平台后继版本。它不仅仅是面向 macOS 和 Linux 的重写版本——还将模型编辑、检查、差异对比、测试、触发刷新和 VertiPaq 分析作为管道中的一等公民操作引入，而这些都是 `TabularEditor.exe` 无法实现的。 `te` CLI 目前处于有限公开预览阶段（将于 2026-10-31 到期）；目前用于生产流水线请使用 `TabularEditor.exe`。
+Tabular Editor CLI（`te`）是 `TabularEditor.exe` 的跨平台后继版本。它不仅仅是面向 macOS 和 Linux 的重写版本——还将模型编辑、检查、差异对比、测试、触发刷新和 VertiPaq 分析作为管道中的一等公民操作引入，而这些都是 `TabularEditor.exe` 无法实现的。`te` CLI 目前处于有限公开预览阶段（将于 2027-02-28 到期）；目前用于生产流水线请使用 `TabularEditor.exe`。
 
 #### 概览
 
 | 方面    | TE2 CLI (`TabularEditor.exe`) | TE CLI (`te`) |
 | ----- | ------------------------------------------------ | -------------------------------- |
-| 状态    | 稳定，可用于生产环境                                       | 有限公开预览（将于 2026-10-31 结束）         |
+| 状态 | 稳定，可用于生产 | 有限公开预览（将于 2027-02-28 结束） |
 | 平台    | 仅限 Windows                                       | Windows、macOS、Linux              |
 | 需要许可证 | 否                                                | 否（预览版）；正式发布时待定                   |
 | 二进制文件 | WinForms 应用，需要通过 `start /wait` 进行封装              | 专为控制台设计的二进制文件，无需包装器              |
