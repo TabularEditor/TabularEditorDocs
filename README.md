@@ -1,4 +1,4 @@
-# TabularEditorDocs
+# TabularEditorDocstest
 
 This is the GitHub repository for the Tabular Editor documentation site, https://docs.tabulareditor.com. The repository contains documentation articles for both the open-source Tabular Editor 2.x as well as the commercial Tabular Editor 3, including articles for common features and C# scripting documentation.
 
